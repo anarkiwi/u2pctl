@@ -5,9 +5,9 @@ over Ethernet: discovery, inventory, configuration backup and deployment, file t
 drive and machine control, and firmware update preparation, for one device or many.
 It includes a simulator, so everything can be tried without hardware.
 
-**Status: alpha.** Read-only operations, in-memory settings, small uploads and C64 reset
-are validated on one Ultimate II+ (firmware 3.15a). The rest is derived from the firmware
-source and tested against the simulator only. See
+**Status: beta.** Validated on one Ultimate II+ (firmware 3.15a and 3.16), including a
+guided firmware update; flash saves, drive mounts, running files and every other model
+are derived from the firmware source and tested against the simulator only. See
 [docs/hardware-validation.md](docs/hardware-validation.md).
 
 ## Supported hardware
@@ -124,7 +124,9 @@ u2pctl --device workshop files sync ./stick-backup /Usb0/ --pull
 files that changed. The device cannot compute checksums and its clock is unreliable, so a
 manifest on the local side records each transferred file's SHA-256 with the size and time
 both sides then report; a file is skipped while both still match. Files missing on the
-source side are reported, and removed only with `--delete`. Empty directories are not
+source side are reported, and removed only with `--delete`. After filling a stick on a
+computer, `--trust-size` records files of equal size as identical without reading them
+back. Empty directories are not
 mirrored. A change on the device that keeps a file's size and time goes unnoticed.
 
 ## Firmware

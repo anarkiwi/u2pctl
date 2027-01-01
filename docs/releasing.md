@@ -23,7 +23,7 @@ created on first use; adding required reviewers to it gives a manual approval st
 1. Update `version` in `pyproject.toml`, run `uv lock`, and move the
    "Unreleased" entries in `CHANGELOG.md` under the new version.
 2. Merge to `main` with green CI.
-3. Create a GitHub release with tag `v<version>` (for example `v0.1.0a1`; mark alphas as
+3. Create a GitHub release with tag `v<version>` (for example `v0.1.0`; mark alphas as
    pre-release).
 4. The `publish` workflow builds the distributions, checks that the tag matches the
    package version, and uploads to PyPI.
