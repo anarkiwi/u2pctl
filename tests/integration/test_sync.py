@@ -7,6 +7,7 @@ import os
 import pytest
 
 from u2pctl.exceptions import ExitCode, TransferError
+from u2pctl.simulator.ftp import FtpSession
 from u2pctl.sync import (
     apply_plan,
     load_manifest,
@@ -17,6 +18,7 @@ from u2pctl.sync import (
 )
 
 REMOTE = "/Usb0/mirror"
+SCAN = ["/Usb0", REMOTE, f"{REMOTE}/games", f"{REMOTE}/games/deep"]
 FILES = {"a.prg": b"A" * 300, "games/disk 1.d64": b"D" * 5000, "games/deep/x+y.sid": b"S" * 70}
 
 
@@ -37,21 +39,41 @@ def sync_fixture(sim, client, tmp_path, monkeypatch):
     def run(local, *, push=True, delete=False, apply=True, verify=False, trust_size=False):
         record = manifest_path("sim", local, REMOTE)
         with client.ftp() as ftp:
+            remote = scan_remote(ftp, REMOTE)
             plan = make_plan(
-                scan_local(local),
-                scan_remote(ftp, REMOTE),
-                load_manifest(record),
-                push=push,
-                delete=delete,
+                scan_local(local), remote, load_manifest(record), push=push, delete=delete
             )
             report = (
-                apply_plan(ftp, plan, local, REMOTE, record, verify=verify, trust_size=trust_size)
+                apply_plan(
+                    ftp,
+                    plan,
+                    local,
+                    REMOTE,
+                    record,
+                    remote=remote,
+                    verify=verify,
+                    trust_size=trust_size,
+                )
                 if apply
                 else None
             )
         return plan, report
 
     return run
+
+
+@pytest.fixture(name="listings")
+def listings_fixture(monkeypatch):
+    """Every directory the simulated server is asked to list, in order."""
+    seen: list[str] = []
+    original = FtpSession._listing
+
+    def listing(session, argument, style):
+        seen.append(argument)
+        original(session, argument, style)
+
+    monkeypatch.setattr(FtpSession, "_listing", listing)
+    return seen
 
 
 def stored(sim) -> dict[str, bytes]:
@@ -212,3 +234,80 @@ def test_cli_sync(run_cli, make_sim, fleet_config, tree):
     assert pulled["direction"] == "pull" and len(pulled["transferred"]) == 2
     missing = run_cli("files", "sync", "no-such-dir", REMOTE, check=ExitCode.USAGE)
     assert "not a directory" in missing.stderr
+
+
+def test_each_directory_is_listed_once_to_scan_and_once_if_written(sim, sync, tree, listings):
+    sync(tree)
+    assert sorted(listings) == sorted(["/Usb0", "/", *SCAN[1:]])
+    listings.clear()
+    sync(tree)
+    assert listings == SCAN
+    listings.clear()
+    (tree / "games" / "disk 1.d64").write_bytes(b"E" * 5000)
+    sync(tree)
+    assert listings == [*SCAN, f"{REMOTE}/games"]
+
+
+def test_pull_lists_only_for_the_scan(sim, sync, tree, tmp_path, listings):
+    sync(tree)
+    listings.clear()
+    sync(tmp_path / "copy", push=False)
+    assert listings == SCAN
+
+
+def test_cli_sync_scans_once(run_cli, make_sim, fleet_config, tree, listings):
+    fleet_config(make_sim(name="solo"))
+    run_cli("files", "sync", tree, REMOTE, "--json", check=0)
+    listings.clear()
+    again = run_cli("files", "sync", tree, REMOTE, check=0)
+    assert listings == SCAN
+    assert "4/3 dirs" not in again.stderr and "3/3 dirs" in again.stderr
+
+
+def test_mkdir_asks_about_each_directory_once(client, listings):
+    with client.ftp() as ftp:
+        ftp.mkdir("/Usb0/a/b/c", parents=True)
+        assert listings == ["/"]
+        ftp.mkdir("/Usb0/a/b/c", parents=True)
+        ftp.mkdir("/Usb0/a/b/d", parents=True)
+        assert listings == ["/"]
+    with client.ftp() as ftp:
+        listings.clear()
+        ftp.mkdir("/Usb0/a/b/c", parents=True)
+        ftp.mkdir("/Usb0/a/b/d", parents=True)
+        assert listings == ["/", "/Usb0", "/Usb0/a", "/Usb0/a/b"]
+        ftp.rmdir("/Usb0/a/b/d")
+        ftp.mkdir("/Usb0/a/b/d", parents=True)
+        assert ftp.is_dir("/Usb0/a/b/d")
+
+
+def test_mkdir_over_a_file_fails(sim, client):
+    (sim.state.root / "Usb0" / "f").write_bytes(b"x")
+    with client.ftp() as ftp, pytest.raises(TransferError):
+        ftp.mkdir("/Usb0/f", parents=True)
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt, TransferError])
+def test_finished_files_are_recorded_while_the_run_goes_on(client, sync, tree, listings, error):
+    record = manifest_path("sim", tree, REMOTE)
+    during: list[str] = []
+
+    def file_done():
+        during[:] = sorted(load_manifest(record))
+        if during:
+            raise error("stop")
+
+    with client.ftp() as ftp:
+        remote = scan_remote(ftp, REMOTE)
+        plan = make_plan(scan_local(tree), remote, {}, push=True)
+        with pytest.raises(error):
+            apply_plan(ftp, plan, tree, REMOTE, record, remote=remote, file_done=file_done)
+    assert during == ["a.prg"]
+    done = ["a.prg", "games/deep/x+y.sid"]
+    kept = done if error is TransferError else ["a.prg"]
+    assert sorted(load_manifest(record)) == kept
+    assert not record.with_suffix(".journal").exists()
+    plan, report = sync(tree)
+    assert plan.transfer == sorted(set(FILES) - set(kept))
+    assert sorted(report.adopted + report.transferred) == plan.transfer
+    assert sync(tree, apply=False)[0].transfer == []

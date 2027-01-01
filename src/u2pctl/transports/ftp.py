@@ -96,6 +96,7 @@ class FtpTransport:
         self._timeout = timeout
         self._ftp: ftplib.FTP | None = None
         self._mlsd: bool | None = None
+        self._dirs = {"/"}
 
     def __enter__(self) -> FtpTransport:
         ftp = ftplib.FTP(timeout=self._timeout)
@@ -110,6 +111,7 @@ class FtpTransport:
             ftp.close()
             raise DeviceUnreachableError(f"{self.host}: FTP login failed: {exc}") from exc
         self._ftp = ftp
+        self._dirs = {"/"}
         return self
 
     def __exit__(
@@ -169,7 +171,11 @@ class FtpTransport:
                 lines: list[str] = []
                 self._conn.retrlines(f"LIST {remote}", lines.append)
                 entries = [e for e in map(parse_list_line, lines) if e is not None]
-        return sorted((e for e in entries if e.name not in (".", "..")), key=lambda e: e.name)
+        entries = sorted((e for e in entries if e.name not in (".", "..")), key=lambda e: e.name)
+        self._dirs.update(posixpath.join(remote, e.name) for e in entries if e.is_dir)
+        if entries:
+            self._dirs.update([remote, *map(str, PurePosixPath(remote).parents)])
+        return entries
 
     def size(self, path: str) -> int | None:
         """Size of a remote file, or None when it does not exist."""
@@ -191,17 +197,29 @@ class FtpTransport:
         return any(e.is_dir and e.name == name for e in self.listdir(parent))
 
     def mkdir(self, path: str, *, parents: bool = False) -> None:
+        """Create a directory; with ``parents`` also missing ancestors, and accept existing ones.
+
+        Directories this session has already seen are not asked about again.
+        """
         remote = normalize_remote(path)
-        if parents:
-            current = PurePosixPath("/")
-            for part in PurePosixPath(remote).parts[1:]:
-                current /= part
-                if not self.is_dir(str(current)):
-                    with self._errors(f"mkdir {current}"):
-                        self._conn.mkd(str(current))
+        if not parents:
+            self._mkd(remote)
             return
+        current = "/"
+        for part in remote.split("/")[1:]:
+            current = posixpath.join(current, part)
+            if current in self._dirs:
+                continue
+            try:
+                self._mkd(current)
+            except TransferError:
+                if not self.is_dir(current):
+                    raise
+
+    def _mkd(self, remote: str) -> None:
         with self._errors(f"mkdir {remote}"):
             self._conn.mkd(remote)
+        self._dirs.add(remote)
 
     def remove(self, path: str) -> None:
         remote = normalize_remote(path)
@@ -212,10 +230,12 @@ class FtpTransport:
         remote = normalize_remote(path)
         with self._errors(f"rmdir {remote}"):
             self._conn.rmd(remote)
+        self._dirs = {"/"}
 
     def rename(self, source: str, destination: str) -> None:
         with self._errors(f"rename {source}"):
             self._conn.rename(normalize_remote(source), normalize_remote(destination))
+        self._dirs = {"/"}
 
     def download(
         self,
@@ -298,13 +318,21 @@ class FtpTransport:
             self._conn.retrbinary(f"RETR {remote}", digest.update, blocksize=BLOCK_SIZE)
         return digest.hexdigest()
 
-    def walk(self, path: str) -> Iterator[tuple[str, RemoteEntry]]:
-        """Yield ``(directory, entry)`` for every file and directory below ``path``."""
+    def walk(
+        self, path: str, listed: Callable[[], None] | None = None
+    ) -> Iterator[tuple[str, RemoteEntry]]:
+        """Yield ``(directory, entry)`` for every file and directory below ``path``.
+
+        ``listed`` is called once for each directory listed.
+        """
         remote = normalize_remote(path)
-        for entry in self.listdir(remote):
+        entries = self.listdir(remote)
+        if listed:
+            listed()
+        for entry in entries:
             yield remote, entry
             if entry.is_dir:
-                yield from self.walk(posixpath.join(remote, entry.name))
+                yield from self.walk(posixpath.join(remote, entry.name), listed)
 
     def download_tree(
         self,

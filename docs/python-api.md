@@ -93,9 +93,14 @@ from u2pctl.sync import apply_plan, load_manifest, make_plan, manifest_path, sca
 local, remote = Path("stick"), "/Usb0/"
 record = manifest_path("workshop", local, remote)
 with ultimate.ftp() as ftp:
-    plan = make_plan(scan_local(local), scan_remote(ftp, remote), load_manifest(record), push=True)
-    report = apply_plan(ftp, plan, local, remote, record)
+    there = scan_remote(ftp, remote)
+    plan = make_plan(scan_local(local), there, load_manifest(record), push=True)
+    report = apply_plan(ftp, plan, local, remote, record, remote=there)
 ```
+
+Passing the scan to `apply_plan` avoids a second one. `scan_remote` takes a `listed` callback
+per directory, `apply_plan` a `progress` callback per block of bytes and a `file_done`
+callback per file.
 
 ## Firmware
 
