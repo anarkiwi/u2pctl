@@ -4,7 +4,7 @@ Status words: **simulated** means exercised by the test suite against the simula
 derived from the firmware source; **expected** means the same code path should work
 according to the source but has no model-specific test; **no** means the device does not
 offer it. On hardware, only part of this has been validated, on one Ultimate II+ with
-firmware 3.15a: see [hardware-validation.md](hardware-validation.md).
+firmware 3.15a and 3.16: see [hardware-validation.md](hardware-validation.md).
 
 ## Models
 

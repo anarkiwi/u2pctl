@@ -223,6 +223,13 @@ def sync_command(
         bool, typer.Option("--delete", help="Remove files the source side does not have.")
     ] = False,
     verify: Verify = False,
+    trust_size: Annotated[
+        bool,
+        typer.Option(
+            "--trust-size",
+            help="Record files present on both sides with equal size as identical, unread.",
+        ),
+    ] = False,
 ) -> None:
     """Mirror a local directory to the device (or back with --pull), moving only changes.
 
@@ -257,7 +264,16 @@ def sync_command(
             if state.dry_run:
                 return result
             with state.out.progress(f"{entry.name} {remote}", plan.transfer_bytes) as tick:
-                report = apply_plan(ftp, plan, root, remote, record, verify=verify, progress=tick)
+                report = apply_plan(
+                    ftp,
+                    plan,
+                    root,
+                    remote,
+                    record,
+                    verify=verify,
+                    trust_size=trust_size,
+                    progress=tick,
+                )
         result.update(
             transferred=report.transferred,
             already_identical=report.adopted,

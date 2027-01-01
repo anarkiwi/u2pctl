@@ -34,7 +34,7 @@ def tree_fixture(tmp_path):
 def sync_fixture(sim, client, tmp_path, monkeypatch):
     monkeypatch.setenv("U2PCTL_STATE_DIR", str(tmp_path / "state"))
 
-    def run(local, *, push=True, delete=False, apply=True, verify=False):
+    def run(local, *, push=True, delete=False, apply=True, verify=False, trust_size=False):
         record = manifest_path("sim", local, REMOTE)
         with client.ftp() as ftp:
             plan = make_plan(
@@ -44,7 +44,11 @@ def sync_fixture(sim, client, tmp_path, monkeypatch):
                 push=push,
                 delete=delete,
             )
-            report = apply_plan(ftp, plan, local, REMOTE, record, verify=verify) if apply else None
+            report = (
+                apply_plan(ftp, plan, local, REMOTE, record, verify=verify, trust_size=trust_size)
+                if apply
+                else None
+            )
         return plan, report
 
     return run
@@ -108,6 +112,32 @@ def test_identical_files_already_on_the_device_are_adopted_by_reading_back(sim, 
     assert report.transferred == ["a.prg"]
     assert report.adopted == ["games/deep/x+y.sid", "games/disk 1.d64"]
     assert stored(sim) == FILES and sync(tree, apply=False)[0].transfer == []
+
+
+def test_trust_size_records_equal_sized_files_without_reading_them(sim, sync, tree, tmp_path):
+    sync(tree)
+    copy = tmp_path / "copy"
+    for name, data in FILES.items():
+        path = copy.joinpath(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data if name != "a.prg" else data + b"!")
+    sim.control.fault("ftp_fail_transfer", match="RETR")
+    plan, report = sync(copy, trust_size=True)
+    assert plan.transfer == sorted(FILES)
+    assert report.adopted == ["games/deep/x+y.sid", "games/disk 1.d64"]
+    assert report.transferred == ["a.prg"] and stored(sim)["a.prg"] == FILES["a.prg"] + b"!"
+    assert sync(copy, apply=False)[0].transfer == []
+
+
+def test_trust_size_on_pull_keeps_equal_sized_local_files(sim, sync, tree, tmp_path):
+    sync(tree)
+    copy = tmp_path / "copy"
+    copy.mkdir()
+    (copy / "a.prg").write_bytes(b"L" * 300)
+    sim.control.fault("ftp_fail_transfer", match="a.prg")
+    _plan, report = sync(copy, push=False, trust_size=True)
+    assert report.adopted == ["a.prg"] and (copy / "a.prg").read_bytes() == b"L" * 300
+    assert report.transferred == ["games/deep/x+y.sid", "games/disk 1.d64"]
 
 
 def test_files_only_on_the_device_are_kept_unless_delete_is_asked(sim, sync, tree):

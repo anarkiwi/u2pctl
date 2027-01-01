@@ -1,15 +1,16 @@
 # Hardware validation
 
-Status: **read-only operations, in-memory setting changes, small FTP uploads and C64 reset,
-pause and resume are validated on one Ultimate II+ with firmware 3.15a.** The device stopped
-answering once during these tests and the cause was not found (see below). Firmware
-staging, flash saves, drive mounts and running files have not been tried on hardware, nor
-has any other model or firmware version. Everything else is derived from the firmware
+Status: **read-only operations, in-memory setting changes, FTP transfers, directory
+synchronisation, C64 reset, pause and resume, and a guided firmware update from 3.15a to
+3.16 are validated on one Ultimate II+.** The device stopped answering once during these
+tests and the cause was not found (see below). Flash saves, drive mounts and running files
+have not been tried on hardware, nor has any other model. Everything else is derived from the firmware
 source ([protocol-research.md](protocol-research.md)) and exercised against the simulator.
 
 ## Results so far
 
-Ultimate II+, firmware 3.15a, FPGA 125, no network password, 2027-01-01, u2pctl 0.1.0a1.
+Ultimate II+, firmware 3.15a, FPGA 125, no network password, 2027-01-01, u2pctl 0.1.0a1
+and later development versions.
 
 | Area | Observed |
 | --- | --- |
@@ -55,6 +56,26 @@ tests had passed. It could not be reproduced afterwards:
 Firmware 3.16 contains several fixes for a device that stops answering, among them one
 for a REST reset arriving while the menu opens (upstream pull request 1137) and one for
 connection starvation (1140). Whether either is what happened here is not known.
+
+### Firmware update from 3.15a to 3.16
+
+| Step | Observed |
+| --- | --- |
+| `firmware check` | `UPDATE_AVAILABLE`, then `UP_TO_DATE` after the update |
+| `firmware upgrade --version 3.16` | image downloaded and verified against the release tree, settings backed up, file staged in `/USB1/firmware/` and its read-back matched; status `AWAITING_MANUAL_UPDATE`; the device kept running 3.15a |
+| Update run by hand from the menu, then power cycle | device reports `3.16`, FPGA 126 |
+| `firmware verify --version 3.16` | `VERIFIED`; against the backup one value differs (`IEC Drive`: `Disabled` became `UCI Only`), three settings are new, none are gone |
+| Read-only hardware tests on 3.16 | 10 of 10 passed |
+
+The update file is named after a build (`update_v3.16-6-g…`); the device reports plain
+`3.16`.
+
+### Directory synchronisation
+
+`files sync --pull` of a USB stick with 9 files (33.5 MB) transferred everything, and a
+repeat transferred nothing. A push of two files into a new directory under `/Temp`,
+one with a space in its name, was followed by a repeat that transferred nothing. Trees
+with many files or directories have not been tried.
 
 Differences from what the source suggested, now handled:
 
@@ -121,8 +142,8 @@ has confirmed. Record model, firmware version and date with each result.
 | 9 | Settings are lost at power-off unless saved | `config set`, power-cycle, `config get` |
 | 10 | Discovery by broadcast and by address; behaviour with the ident service disabled | `discover`, `discover --target` |
 | 11 | FTP: `MLSD` present, `LIST` date format, behaviour when storage is full | `files ls`, `files put` |
-| 12 | Read-back of a staged update file matches | `firmware stage` |
-| 13 | Manual update from a staged file, then `firmware verify` | follow [firmware.md](firmware.md) |
+| 12 | Read-back of a staged update file matches (done on an Ultimate II+) | `firmware stage` |
+| 13 | Manual update from a staged file, then `firmware verify` (done on an Ultimate II+, 3.15a to 3.16) | follow [firmware.md](firmware.md) |
 | 14 | Command socket identify and authenticate on old firmware | `machine reset --legacy` |
 | 15 | Ultimate 64, II+L and II: everything above that applies | |
 

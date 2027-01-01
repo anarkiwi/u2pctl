@@ -125,6 +125,7 @@ class _Run:
     remote: dict[str, Stamp]
     manifest: dict[str, dict[str, Any]]
     verify: bool
+    trust_size: bool
     progress: Progress | None
     report: SyncReport = field(default_factory=SyncReport)
 
@@ -142,11 +143,14 @@ class _Run:
             if (
                 name in self.remote
                 and self.remote[name][0] == size
-                and digest
-                == (
-                    record.get("sha256")
-                    if record.get("remote") == self.remote[name]
-                    else self.ftp.checksum(target)
+                and (
+                    self.trust_size
+                    or digest
+                    == (
+                        record.get("sha256")
+                        if record.get("remote") == self.remote[name]
+                        else self.ftp.checksum(target)
+                    )
                 )
             ):
                 if self.progress:
@@ -168,9 +172,17 @@ class _Run:
 
     def pull(self, plan: SyncPlan) -> None:
         for name in plan.transfer:
+            target = _local_path(self.local_root, name)
+            if (
+                self.trust_size
+                and target.is_file()
+                and target.stat().st_size == self.remote[name][0]
+            ):
+                self._settle(name, sha256_file(target), self.report.adopted)
+                continue
             digest = self.ftp.download(
                 posixpath.join(self.remote_root, name),
-                _local_path(self.local_root, name),
+                target,
                 overwrite=True,
                 progress=self.progress,
             )
@@ -202,12 +214,15 @@ def apply_plan(
     manifest_file: Path,
     *,
     verify: bool = False,
+    trust_size: bool = False,
     progress: Progress | None = None,
 ) -> SyncReport:
     """Carry out a plan and update the manifest.
 
     The manifest is written even when a transfer fails, so finished files are not sent
     again. A file whose state could not be recorded is simply transferred next time.
+    With ``trust_size`` a file present on both sides with the same size is recorded as
+    identical without comparing its content.
     """
     root = normalize_remote(remote_root)
     run = _Run(
@@ -217,6 +232,7 @@ def apply_plan(
         scan_remote(ftp, root),
         load_manifest(manifest_file),
         verify,
+        trust_size,
         progress,
     )
     try:
