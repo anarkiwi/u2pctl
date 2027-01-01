@@ -5,9 +5,9 @@ over Ethernet: discovery, inventory, configuration backup and deployment, file t
 drive and machine control, and firmware update preparation, for one device or many.
 It includes a simulator, so everything can be tried without hardware.
 
-**Status: alpha.** Read-only operations, in-memory settings and C64 reset are validated on
-one Ultimate II+ (firmware 3.15a). Uploads are not, and the rest is derived from the
-firmware source and tested against the simulator only. See
+**Status: alpha.** Read-only operations, in-memory settings, small uploads and C64 reset
+are validated on one Ultimate II+ (firmware 3.15a). The rest is derived from the firmware
+source and tested against the simulator only. See
 [docs/hardware-validation.md](docs/hardware-validation.md).
 
 ## Supported hardware
@@ -190,8 +190,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Protocol sources and open questions:
 
 ## Known limitations
 
-- Hardware validation covers one Ultimate II+ only, and uploads are not validated: the
-  device stopped responding during the FTP upload test. See
+- Hardware validation covers one Ultimate II+ only. The device stopped responding once
+  during testing, for a reason that was not found. See
   [docs/hardware-validation.md](docs/hardware-validation.md).
 - No unattended firmware installation, and no remote restart of the Ultimate itself.
 - No Telnet client: the remote menu is interactive; use `telnet ADDRESS`.

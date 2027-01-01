@@ -1,10 +1,11 @@
 # Hardware validation
 
-Status: **read-only operations, in-memory setting changes and C64 reset, pause and resume
-are validated on one Ultimate II+ with firmware 3.15a. FTP upload is not: the device
-stopped answering on the network during the upload test** (see below). No other model or
-firmware version has been tried. Everything else is derived from the firmware source
-([protocol-research.md](protocol-research.md)) and exercised against the simulator.
+Status: **read-only operations, in-memory setting changes, small FTP uploads and C64 reset,
+pause and resume are validated on one Ultimate II+ with firmware 3.15a.** The device stopped
+answering once during these tests and the cause was not found (see below). Firmware
+staging, flash saves, drive mounts and running files have not been tried on hardware, nor
+has any other model or firmware version. Everything else is derived from the firmware
+source ([protocol-research.md](protocol-research.md)) and exercised against the simulator.
 
 ## Results so far
 
@@ -27,20 +28,33 @@ Ultimate II+, firmware 3.15a, FPGA 125, no network password, 2027-01-01, u2pctl 
 
 ### Changing operations
 
+All of these pass, in two complete runs of the hardware suite and in separate step-by-step
+runs:
+
 | Test | Result |
 | --- | --- |
-| `machine pause`, then `resume` | passed; `info` unchanged while paused |
+| `machine pause`, then `resume` | passed; `info` unchanged and FTP usable while paused |
 | `machine reset` | passed; the device stayed on the network with its settings |
 | Change one setting in memory and restore it | passed |
 | Invalid setting value | refused, nothing changed |
-| FTP upload of a 4 KiB file to `/Temp`, read back, delete | **failed; the device then stopped answering ARP and every service** until power-cycled |
+| FTP upload of a 4 KiB file to `/Temp`, read back, delete | passed |
 
-The upload test runs `SIZE`, `STOR`, `SIZE`, `RETR` and `DELE` on a new file in `/Temp`.
-Which step the device stopped at was not recorded, and whether the earlier reset
-contributed is unknown. Downloads and listings had worked before on the same device.
-Until this is understood, treat `files put`, `files upload` and `firmware stage` as
-unverified on hardware and possibly able to hang a device; nothing is written to flash by
-them, and a power cycle restored nothing that u2pctl had changed permanently.
+### One unexplained hang
+
+During the first run of the changing tests the device stopped answering ARP and every
+service until it was power-cycled. Only the end of that run's output was kept; the counts
+suggest it happened in the FTP upload test, after pause, resume, reset and the setting
+tests had passed. It could not be reproduced afterwards:
+
+- the same FTP command sequence one command at a time, with a health check after each
+- the upload test on its own, and the whole suite in the original order
+- pause, resume and reset, each followed by an FTP round trip and 12 to 20 s of monitoring
+- a soak of 820 REST requests, 80 FTP sessions each with a listing, upload and delete, and
+  three 8.7 MB downloads (about 450 KiB/s)
+
+Firmware 3.16 contains several fixes for a device that stops answering, among them one
+for a REST reset arriving while the menu opens (upstream pull request 1137) and one for
+connection starvation (1140). Whether either is what happened here is not known.
 
 Differences from what the source suggested, now handled:
 
