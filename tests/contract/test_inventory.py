@@ -58,7 +58,9 @@ def test_every_fixture_states_its_provenance(fixtures_dir):
     for path in hand_written:
         provenance = json.loads(path.read_text())["provenance"]
         assert provenance["source"] and provenance["shows"], path.name
-        assert provenance["synthetic"] is True and provenance["hardware_capture"] is False
+        from_hardware = path.name.startswith("hardware_")
+        assert provenance["hardware_capture"] is from_hardware
+        assert provenance["synthetic"] is not from_hardware
 
 
 def test_build_inventory_extracts_operations(inventory_tool):

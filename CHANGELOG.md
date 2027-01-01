@@ -5,6 +5,19 @@ follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ## Unreleased
 
+### Changed
+
+- The firmware staging directory is detected from the device's storage listing instead of
+  assuming `/Usb0/firmware`; `--stage-dir` and `stage_dir` still override it.
+
+### Fixed
+
+- The simulator no longer reports the Ultimate 64's "Interface Type" setting on cartridges.
+
+### Added
+
+- Contract tests against a sanitized capture from an Ultimate II+ with firmware 3.15a.
+
 ## 0.1.0a1
 
 First alpha. Not validated on physical hardware.

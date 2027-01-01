@@ -66,8 +66,9 @@ u2pctl --all firmware status
 ```
 
 `--offline` on `releases`, `check`, `download` and `upgrade` uses only the cache.
-`--stage-dir` (default `/Usb0/firmware`, or `stage_dir` in the configuration file) selects
-the directory on the device.
+`--stage-dir`, or `stage_dir` in the configuration file, selects the directory on the
+device. Without it u2pctl uses `firmware/` on the device's only USB or SD storage and
+refuses to guess when there are several or none.
 
 ## Guided upgrade
 

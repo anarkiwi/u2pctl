@@ -36,7 +36,7 @@ from .exceptions import (
     VerificationError,
 )
 from .models import Model
-from .transports.ftp import sha256_file
+from .transports.ftp import FtpTransport, sha256_file
 from .versions import FirmwareVersion
 
 RELEASES_URL = "https://api.github.com/repos/GideonZ/ultimate_releases/contents/"
@@ -85,6 +85,9 @@ MANUAL_STEPS = (
     "When it says so, switch the machine off and on again.",
     "Then run 'u2pctl firmware verify' to confirm the installed version.",
 )
+
+
+INTERNAL_STORAGE = frozenset({"flash", "temp"})
 
 
 class Status(StrEnum):
@@ -520,11 +523,28 @@ class UpgradeState:
         )
 
 
+def resolve_stage_dir(ftp: FtpTransport, stage_dir: str | None = None) -> str:
+    """``stage_dir``, or ``/<storage>/firmware`` on the device's only removable storage."""
+    if stage_dir:
+        return stage_dir
+    storage = [
+        entry.name
+        for entry in ftp.listdir("/")
+        if entry.is_dir and entry.name.lower() not in INTERNAL_STORAGE
+    ]
+    if len(storage) != 1:
+        raise FirmwareError(
+            f"cannot choose where to stage: the device has {len(storage)} removable storage "
+            f"devices ({', '.join(storage) or 'none'}); name a directory with --stage-dir"
+        )
+    return f"/{storage[0]}/firmware"
+
+
 def stage_image(
     client: UltimateClient,
     image: Path,
     *,
-    stage_dir: str,
+    stage_dir: str | None = None,
     overwrite: bool = False,
     progress: Callable[[int], None] | None = None,
 ) -> tuple[str, str]:
@@ -535,8 +555,9 @@ def stage_image(
     """
     info = client.info()
     check_compatibility(inspect_image(image), info.model)
-    remote = posixpath.join(stage_dir, image.name)
     with client.ftp() as ftp:
+        stage_dir = resolve_stage_dir(ftp, stage_dir)
+        remote = posixpath.join(stage_dir, image.name)
         ftp.mkdir(stage_dir, parents=True)
         try:
             digest = ftp.upload(image, remote, overwrite=overwrite, verify=True, progress=progress)

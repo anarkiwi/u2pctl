@@ -109,7 +109,6 @@ def build_catalogue(
             "Static DNS": _string("8.8.8.8"),
         },
         "User Interface Settings": {
-            "Interface Type": _enum(["Freeze", "Overlay on HDMI"], 0),
             "Color Scheme": _enum(["Standard Blue", "Ultimate Black", "C128 Style"], 0),
         },
         "Drive A Settings": _drive_settings(8, 1),
@@ -117,6 +116,9 @@ def build_catalogue(
     }
     if model in U64_MODELS:
         catalogue["U64 Specific Settings"] = {"System Mode": _enum(["PAL", "NTSC"], 0)}
+        catalogue["User Interface Settings"]["Interface Type"] = _enum(
+            ["Freeze", "Overlay on HDMI"], 0
+        )
     return catalogue
 
 

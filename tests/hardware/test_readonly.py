@@ -60,10 +60,10 @@ def test_category_details_describe_the_current_values(device):
 
 def test_drives(device):
     drives = {drive.name: drive for drive in device.drives()}
-    assert "a" in drives
+    assert {"a", "b"} <= set(drives)
     for drive in drives.values():
         assert isinstance(drive.enabled, bool)
-        assert 8 <= drive.bus_id <= 30
+    assert all(8 <= drives[name].bus_id <= 11 for name in "ab")
 
 
 def test_discovery_direct_to_the_host(device, target):

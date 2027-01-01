@@ -18,6 +18,7 @@ from ..firmware import (
     check_compatibility,
     check_device,
     inspect_image,
+    resolve_stage_dir,
     stage_image,
     state_dir,
     verify_installed,
@@ -40,7 +41,10 @@ Offline = Annotated[
 ]
 StageDir = Annotated[
     str | None,
-    typer.Option("--stage-dir", help="Directory on the device [default: /Usb0/firmware]."),
+    typer.Option(
+        "--stage-dir",
+        help="Directory on the device [default: firmware/ on its only USB or SD storage].",
+    ),
 ]
 
 
@@ -176,7 +180,8 @@ def _stage(
     force: bool,
     version: str = "",
 ) -> dict[str, Any]:
-    directory = stage_dir or state.fleet.stage_dir
+    with client.ftp() as ftp:
+        directory = resolve_stage_dir(ftp, stage_dir or state.fleet.stage_dir)
     info = client.info()
     record = UpgradeState.load(entry.name, entry.host)
     record.installed_before, record.target_version, record.image = (

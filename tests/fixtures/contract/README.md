@@ -1,7 +1,7 @@
 # Contract fixtures
 
 Protocol facts the contract tests (`tests/contract/`) hold both the client and the
-simulator to. None of these files is a capture from real hardware: every example value
+simulator to. Only `hardware_u2p_3.15a.json` is a capture from real hardware (sanitized, read-only requests, made with `tests/hardware/capture.py`). Of the other files none is: every example value
 was written by hand for this project, following the shapes the upstream sources document.
 Each file carries a `provenance` object naming its source, what it shows, and
 `"synthetic": true`.
