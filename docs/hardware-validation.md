@@ -1,8 +1,56 @@
 # Hardware validation
 
-Status: **nothing in u2pctl has been validated on physical hardware.** Behaviour is derived
-from the firmware source ([protocol-research.md](protocol-research.md)) and exercised
-against the simulator, which is built from the same reading of the source.
+Status: **read-only operations, in-memory setting changes and C64 reset, pause and resume
+are validated on one Ultimate II+ with firmware 3.15a. FTP upload is not: the device
+stopped answering on the network during the upload test** (see below). No other model or
+firmware version has been tried. Everything else is derived from the firmware source
+([protocol-research.md](protocol-research.md)) and exercised against the simulator.
+
+## Results so far
+
+Ultimate II+, firmware 3.15a, FPGA 125, no network password, 2027-01-01, u2pctl 0.1.0a1.
+
+| Area | Observed |
+| --- | --- |
+| Discovery | answers a direct request and a broadcast; `product` carries name, version and FPGA |
+| `info` | API version `0.1`; `product` is the bare name; commit hash and Ethernet MAC present, no `wifi_mac` |
+| Configuration | 12 categories read; item details and wildcard patterns as described; an unmatched category answers 404 with an error text; the network password is an ordinary item |
+| Unknown route or command | bare 404 without a body |
+| Drives | `a`, `b`, and two more entries named `IEC Drive` and `Printer Emulation` with their own fields |
+| FTP | `FEAT` lists `MLST` and `MLSD`; `LIST` shows `Mon DD  YYYY` for old files; the root lists `Flash`, `Temp` and the USB stick as `USB1` |
+| File information | works with the path as one encoded element; with several elements the reported path loses its leading slash |
+| Command socket | `identify` returns the menu header |
+| Memory read | works |
+| Backup, diff, restore `--dry-run` | backup has 12 categories without the password; diff against itself is empty |
+| Update files | the `.u2p`, `.u64` and `.cfw` files of release 3.15a found on the stick parse as described; the `.u64` and the `.cfw` (family `U64MK2`) are refused for this device |
+| Read-only hardware tests | 9 of 10 passed; the failure was the test's assumption that every drive has a bus id of 8 or more, since corrected |
+
+### Changing operations
+
+| Test | Result |
+| --- | --- |
+| `machine pause`, then `resume` | passed; `info` unchanged while paused |
+| `machine reset` | passed; the device stayed on the network with its settings |
+| Change one setting in memory and restore it | passed |
+| Invalid setting value | refused, nothing changed |
+| FTP upload of a 4 KiB file to `/Temp`, read back, delete | **failed; the device then stopped answering ARP and every service** until power-cycled |
+
+The upload test runs `SIZE`, `STOR`, `SIZE`, `RETR` and `DELE` on a new file in `/Temp`.
+Which step the device stopped at was not recorded, and whether the earlier reset
+contributed is unknown. Downloads and listings had worked before on the same device.
+Until this is understood, treat `files put`, `files upload` and `firmware stage` as
+unverified on hardware and possibly able to hang a device; nothing is written to flash by
+them, and a power cycle restored nothing that u2pctl had changed permanently.
+
+Differences from what the source suggested, now handled:
+
+- Storage names vary (`USB1` here, `Usb0` in the firmware's own default paths), so the
+  staging directory is detected instead of assumed.
+- The software IEC drive and the printer appear in the drive list under display names.
+  Whether `softiec` is accepted as a drive name in commands on this firmware is untested.
+
+A sanitized capture of these responses is in
+`tests/fixtures/contract/hardware_u2p_3.15a.json` and is used by the contract tests.
 
 ## Running the hardware tests
 
@@ -39,7 +87,7 @@ uv run python tests/hardware/capture.py --host 192.168.1.64 --output capture-u2p
 
 Check the file by eye before sharing it. Captures added under `tests/fixtures/contract`
 must say in their `provenance` that they come from hardware, with model and firmware
-version; all current fixtures are marked synthetic.
+version. All other fixtures are marked synthetic.
 
 ## Checklist
 

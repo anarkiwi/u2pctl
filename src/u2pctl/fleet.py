@@ -81,7 +81,7 @@ class FleetConfig:
     timeout: float = 5.0
     concurrency: int = 3
     default_device: str = ""
-    stage_dir: str = "/Usb0/firmware"
+    stage_dir: str = ""
 
     @classmethod
     def load(cls, path: Path | None = None) -> FleetConfig:
@@ -99,7 +99,7 @@ class FleetConfig:
                 timeout=float(defaults.get("timeout", 5.0)),
                 concurrency=max(1, int(defaults.get("concurrency", 3))),
                 default_device=str(defaults.get("device", "")),
-                stage_dir=str(defaults.get("stage_dir", "/Usb0/firmware")),
+                stage_dir=str(defaults.get("stage_dir", "")),
             )
             known = {f.name: f.type for f in fields(DeviceEntry) if f.name != "name"}
             for name, table in data.get("devices", {}).items():
@@ -119,7 +119,7 @@ class FleetConfig:
         defaults: dict[str, Any] = {"timeout": self.timeout, "concurrency": self.concurrency}
         if self.default_device:
             defaults["device"] = self.default_device
-        if self.stage_dir != "/Usb0/firmware":
+        if self.stage_dir:
             defaults["stage_dir"] = self.stage_dir
         document = {
             "defaults": defaults,

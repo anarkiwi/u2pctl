@@ -64,7 +64,7 @@ def test_load_reads_defaults_and_devices(config):
 def test_missing_file_is_an_empty_fleet(tmp_path):
     config = FleetConfig.load(tmp_path / "absent.toml")
     assert (config.devices, config.timeout, config.concurrency) == ({}, 5.0, 3)
-    assert config.stage_dir == "/Usb0/firmware"
+    assert config.stage_dir == ""
 
 
 @pytest.mark.parametrize(

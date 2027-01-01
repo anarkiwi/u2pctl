@@ -19,6 +19,7 @@ from u2pctl.firmware import (
     check_device,
     git_blob_sha1,
     inspect_image,
+    resolve_stage_dir,
     stage_image,
     verify_installed,
     wait_for_version,
@@ -320,3 +321,21 @@ def test_archive_member_selection(store, release_site, tmp_path):
     bogus.write_bytes(b"not a zip")
     with pytest.raises(FirmwareError, match="not a zip archive"):
         store.extract_image(bogus, Model.U2P)
+
+
+def test_stage_directory_is_detected_from_the_storage_listing(sim, client, image_file):
+    remote, _digest = stage_image(client, image_file("3.16"))
+    assert remote == "/Usb0/firmware/update_v3.16.u2p"
+    with client.ftp() as ftp:
+        assert resolve_stage_dir(ftp, "/Temp/staging") == "/Temp/staging"
+
+
+@pytest.mark.parametrize(("extra", "removed", "count"), [(["SD"], [], "2"), ([], ["Usb0"], "0")])
+def test_stage_directory_is_not_guessed(sim, client, image_file, extra, removed, count):
+    for name in extra:
+        (sim.state.root / name).mkdir()
+    for name in removed:
+        (sim.state.root / name).rmdir()
+    with pytest.raises(FirmwareError, match=f"has {count} removable storage"):
+        stage_image(client, image_file("3.16"))
+    assert sim.state.events == []

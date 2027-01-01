@@ -1,8 +1,8 @@
 # Protocol research
 
 What u2pctl knows about the Ultimate's network protocols, where each fact comes from, and
-what is still unconfirmed. Nothing here was validated on physical hardware; see
-[hardware-validation.md](hardware-validation.md).
+what is still unconfirmed. Read-only behaviour was checked on one Ultimate II+ with firmware
+3.15a; see [hardware-validation.md](hardware-validation.md).
 
 ## Sources reviewed
 
@@ -22,7 +22,8 @@ Evidence levels used below:
 
 - **source**: read in the firmware source at the revision above.
 - **docs**: stated in the upstream documentation.
-- **hardware**: observed on a device. Nothing has this level yet.
+- **hardware**: observed on a device. So far: the read-only operations listed in
+  [hardware-validation.md](hardware-validation.md), on an Ultimate II+ with firmware 3.15a.
 
 ## Ports and services
 
@@ -164,8 +165,8 @@ Source: `software/network/ftpd.cc`.
   SYST ABOR TYPE RNFR RNTO MKD XMKD RMD XRMD DELE SIZE FEAT`.
 - Missing: `REST`, `APPE`, `EPSV`, `MDTM`. Transfers cannot be resumed, so u2pctl restarts
   them, and it verifies by size and optionally by reading the file back.
-- The root directory lists the storage devices (`Usb0`, `SD`, `Flash`, `Temp`, …). Files
-  cannot be created in the root.
+- The root directory lists the storage devices (`Flash`, `Temp`, and removable storage
+  under names such as `Usb0` or `USB1`). Files cannot be created in the root.
 - u2pctl lists with `MLSD` and falls back to parsing `LIST`.
 
 ## Telnet
@@ -226,15 +227,22 @@ These need a device to settle. Each has a check in
 [hardware-validation.md](hardware-validation.md).
 
 1. **API version.** The source reports `"1.0"` while the documentation's example shows
-   `"0.1"`. Which firmware versions report which is unknown. u2pctl accepts any value.
-2. **`product` in `/v1/info`.** The source returns the bare product name; an example in the
-   upstream OpenAPI file shows name and version together. u2pctl parses both.
-3. **Paths in `/v1/files/…`.** The documentation shows the path as one URL-encoded element.
-   The decoder would also accept several elements. u2pctl sends one element.
+   `"0.1"`. Firmware 3.15a reports `"0.1"` (hardware); where it changes is unknown.
+   u2pctl accepts any value.
+2. **`product` in `/v1/info`.** Settled for 3.15a: the bare product name (hardware).
+   u2pctl also parses name and version together.
+3. **Paths in `/v1/files/…`.** Settled for 3.15a: one URL-encoded element works
+   (hardware), and is what u2pctl sends.
 4. **Network behaviour of `machine:reboot`.** The source suggests the network stays up.
 5. **Whether the network password is readable** through `GET /v1/configs/Network Settings`
-   on every firmware version.
+   on every firmware version. On 3.15a the item is listed (hardware; it was empty).
 6. **Command socket `identify` and `authenticate`:** the first firmware version with each.
+   `identify` works on 3.15a (hardware).
 7. **The firmware version at which an unmatched category started to answer 404.**
-8. **Exact `LIST` date format for files older than six months**; `MLSD` avoids the question
-   when the firmware offers it.
+   3.15a answers 404 (hardware).
+8. **Drive names.** 3.15a lists the software IEC drive as `IEC Drive` and also lists
+   `Printer Emulation` (hardware), where the source at the reviewed revision uses
+   `softiec`. Which name commands accept on which version is unknown.
+9. **Storage names.** The USB stick appeared as `USB1` (hardware) while firmware defaults
+   refer to `/Usb0`. Whether paths are case-sensitive is unknown.
+10. **Everything that changes a device** is still unverified on hardware.

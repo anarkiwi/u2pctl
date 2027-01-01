@@ -4,7 +4,7 @@
 timeout = 5
 concurrency = 3
 # device = "workshop"            # used when neither --device nor --host is given
-# stage_dir = "/Usb0/firmware"   # where `firmware stage` puts update files
+# stage_dir = "/Usb0/firmware"   # where `firmware stage` puts update files; default: detected
 
 [devices.workshop]
 host = "192.168.1.64"
