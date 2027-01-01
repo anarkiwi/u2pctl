@@ -43,7 +43,7 @@ class Target:
         host, sep, port = text.rpartition(":")
         if sep and port.isdigit() and host and not host.endswith(":"):
             return cls(host.strip("[]"), int(port))
-        return cls(text.strip("[]"), default_port)
+        return cls(text.rstrip(":").strip("[]"), default_port)
 
 
 @dataclass

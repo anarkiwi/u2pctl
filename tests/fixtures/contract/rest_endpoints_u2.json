@@ -1,0 +1,794 @@
+{
+ "upstream_version": "1.0",
+ "upstream_commit": "d56825fdef7b07c137f35bbe1d1830f92c82a360",
+ "operations": [
+  {
+   "method": "GET",
+   "path": "/v1/configs",
+   "operationId": "listConfigCategories",
+   "query": [],
+   "responses": [
+    "200",
+    "403"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/configs",
+   "operationId": "updateConfigs",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "412",
+    "500"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/configs/{category}",
+   "operationId": "getConfigCategory",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/configs/{category}/{item}",
+   "operationId": "getConfigItem",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs/{category}/{item}",
+   "operationId": "setConfigItem",
+   "query": [
+    {
+     "name": "value",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs/{category}/{item}/{value}",
+   "operationId": "setConfigItemByPath",
+   "query": [
+    {
+     "name": "value",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs/{category}:load_from_flash",
+   "operationId": "loadConfigCategoryFromFlash",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs/{category}:reset_to_default",
+   "operationId": "resetConfigCategoryToDefault",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs/{category}:save_to_flash",
+   "operationId": "saveConfigCategoryToFlash",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs:load_from_flash",
+   "operationId": "loadConfigsFromFlash",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs:reset_to_default",
+   "operationId": "resetConfigsToDefault",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/configs:save_to_flash",
+   "operationId": "saveConfigsToFlash",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/drives",
+   "operationId": "listDrives",
+   "query": [],
+   "responses": [
+    "200",
+    "403"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/drives/{drive}:load_rom",
+   "operationId": "uploadDriveRom",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404",
+    "412",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:load_rom",
+   "operationId": "loadDriveRom",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404",
+    "412",
+    "423"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/drives/{drive}:mount",
+   "operationId": "uploadAndMountImage",
+   "query": [
+    {
+     "name": "type",
+     "required": false
+    },
+    {
+     "name": "mode",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "412",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:mount",
+   "operationId": "mountImage",
+   "query": [
+    {
+     "name": "image",
+     "required": true
+    },
+    {
+     "name": "type",
+     "required": false
+    },
+    {
+     "name": "mode",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404",
+    "415",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:off",
+   "operationId": "turnDriveOff",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:on",
+   "operationId": "turnDriveOn",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:remove",
+   "operationId": "removeImage",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:reset",
+   "operationId": "resetDrive",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:set_mode",
+   "operationId": "setDriveMode",
+   "query": [
+    {
+     "name": "mode",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "405",
+    "415",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/drives/{drive}:unlink",
+   "operationId": "unlinkImage",
+   "query": [],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "423"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/files/{path}:create_d64",
+   "operationId": "createD64",
+   "query": [
+    {
+     "name": "tracks",
+     "required": false
+    },
+    {
+     "name": "diskname",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "500"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/files/{path}:create_d71",
+   "operationId": "createD71",
+   "query": [
+    {
+     "name": "diskname",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "500"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/files/{path}:create_d81",
+   "operationId": "createD81",
+   "query": [
+    {
+     "name": "diskname",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "500"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/files/{path}:create_dnp",
+   "operationId": "createDnp",
+   "query": [
+    {
+     "name": "tracks",
+     "required": true
+    },
+    {
+     "name": "diskname",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "500"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/files/{path}:info",
+   "operationId": "getFileInfo",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/help",
+   "operationId": "getHelp",
+   "query": [
+    {
+     "name": "command",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/info",
+   "operationId": "getInfo",
+   "query": [],
+   "responses": [
+    "200",
+    "403"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/machine:heap",
+   "operationId": "getHeapStatistics",
+   "query": [],
+   "responses": [
+    "200",
+    "403"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/machine:input",
+   "operationId": "getInputState",
+   "query": [],
+   "responses": [
+    "403",
+    "501"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/machine:input",
+   "operationId": "applyInputEvents",
+   "query": [],
+   "responses": [
+    "403",
+    "412",
+    "501"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/machine:measure",
+   "operationId": "measureBusTiming",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "500",
+    "501"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:menu_button",
+   "operationId": "pushMenuButton",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/machine:menu_screen",
+   "operationId": "getMenuScreen",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "404"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:pause",
+   "operationId": "pauseMachine",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:poweroff",
+   "operationId": "powerOffMachine",
+   "query": [],
+   "responses": [
+    "403",
+    "501"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/machine:readmem",
+   "operationId": "readMemory",
+   "query": [
+    {
+     "name": "address",
+     "required": true
+    },
+    {
+     "name": "length",
+     "required": false
+    },
+    {
+     "name": "mode",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "500"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:reboot",
+   "operationId": "rebootMachine",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:reset",
+   "operationId": "resetMachine",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:resume",
+   "operationId": "resumeMachine",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/machine:writemem",
+   "operationId": "uploadMemory",
+   "query": [
+    {
+     "name": "address",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404",
+    "412",
+    "500"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/machine:writemem",
+   "operationId": "writeMemory",
+   "query": [
+    {
+     "name": "address",
+     "required": true
+    },
+    {
+     "name": "data",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/runners:load_prg",
+   "operationId": "uploadPrg",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "412",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/runners:load_prg",
+   "operationId": "loadPrg",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "404",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/runners:modplay",
+   "operationId": "uploadAndPlayMod",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "412",
+    "501"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/runners:modplay",
+   "operationId": "playMod",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "404",
+    "501"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/runners:run_crt",
+   "operationId": "uploadAndRunCrt",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "412",
+    "415",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/runners:run_crt",
+   "operationId": "runCrt",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "404",
+    "415",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/runners:run_prg",
+   "operationId": "uploadAndRunPrg",
+   "query": [],
+   "responses": [
+    "200",
+    "403",
+    "412",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/runners:run_prg",
+   "operationId": "runPrg",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    }
+   ],
+   "responses": [
+    "200",
+    "403",
+    "404",
+    "423",
+    "503"
+   ]
+  },
+  {
+   "method": "POST",
+   "path": "/v1/runners:sidplay",
+   "operationId": "uploadAndPlaySid",
+   "query": [
+    {
+     "name": "songnr",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "412"
+   ]
+  },
+  {
+   "method": "PUT",
+   "path": "/v1/runners:sidplay",
+   "operationId": "playSid",
+   "query": [
+    {
+     "name": "file",
+     "required": true
+    },
+    {
+     "name": "songnr",
+     "required": false
+    }
+   ],
+   "responses": [
+    "200",
+    "400",
+    "403",
+    "404",
+    "415"
+   ]
+  },
+  {
+   "method": "GET",
+   "path": "/v1/version",
+   "operationId": "getVersion",
+   "query": [],
+   "responses": [
+    "200",
+    "403"
+   ]
+  }
+ ]
+}

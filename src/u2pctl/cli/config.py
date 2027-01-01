@@ -88,7 +88,7 @@ def set_command(ctx: typer.Context, category: str, item: str, value: str) -> Non
 
     state.each(
         run,
-        lambda d: state.out.stdout.print(str(d), markup=False),
+        state.out.fields,
         mutating=f"Set {category}/{item}",
     )
 
@@ -229,7 +229,10 @@ def import_command(
         bool, typer.Option(help="Also passwords found in the file.")
     ] = False,
     save: Annotated[
-        bool, typer.Option("--save", help="Write to flash once every change is verified.")
+        bool,
+        typer.Option(
+            "--save", help="Once every change is verified, write all settings in memory to flash."
+        ),
     ] = False,
 ) -> None:
     """Apply settings from a file, then read each one back. Not transactional: see --dry-run."""
@@ -256,18 +259,15 @@ def diff_command(
     """Compare a device with a settings file."""
     state = get_app(ctx)
     backup = load_backup(file)
-    found: list[bool] = []
 
     def run(client: UltimateClient, entry: DeviceEntry) -> dict[str, Any]:
         plan = make_plan(
             backup.config, client.config_all(), include_device_specific=include_device_specific
         )
-        found.append(bool(plan.changes or plan.missing))
+        state.differs |= bool(plan.changes or plan.missing)
         return _plan_json(plan)
 
-    state.each(run, lambda d: _render_plan(state, d))
-    if exit_code and any(found):
-        raise typer.Exit(ExitCode.DIFFERENCES)
+    state.each(run, lambda d: _render_plan(state, d), exit_on_difference=exit_code)
 
 
 def _simple(name: str, action: str, doc: str, *, destructive: bool = False) -> None:
@@ -284,7 +284,7 @@ def _simple(name: str, action: str, doc: str, *, destructive: bool = False) -> N
 
         state.each(
             run,
-            lambda d: state.out.stdout.print(str(d), markup=False),
+            state.out.fields,
             mutating=doc.split(".")[0],
             confirm_single=destructive,
         )

@@ -1,0 +1,18 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst; 1541ultimate/software/api/routes.cc",
+  "shows": "the answer to any call without the right X-Password while a password is set",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/version"
+ },
+ "status": 403,
+ "body": {
+  "errors": [
+   "Forbidden."
+  ]
+ }
+}

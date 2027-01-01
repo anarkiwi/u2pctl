@@ -45,7 +45,7 @@ StageDir = Annotated[
 
 
 def _print(state: App) -> Any:
-    return lambda d: state.out.stdout.print(str(to_jsonable(d)), markup=False)
+    return state.out.fields
 
 
 @app.command("current")
@@ -97,12 +97,11 @@ def check_command(
     """Compare the installed version with the newest official release."""
     state = get_app(ctx)
     releases = FirmwareStore().releases(offline=offline)
-    available: list[bool] = []
 
     def run(client: UltimateClient, entry: DeviceEntry) -> dict[str, Any]:
         info = client.info()
         result = check_device(info.firmware_version, info.model, releases)
-        available.append(result["status"] is Status.UPDATE_AVAILABLE)
+        state.differs |= result["status"] is Status.UPDATE_AVAILABLE
         return result
 
     state.each(
@@ -110,9 +109,8 @@ def check_command(
         lambda d: state.out.stdout.print(
             f"{d['status'].value}: installed {d['installed']}, latest {d['latest']}", markup=False
         ),
+        exit_on_difference=exit_code,
     )
-    if exit_code and any(available):
-        raise typer.Exit(ExitCode.DIFFERENCES)
 
 
 @app.command("download")
@@ -247,16 +245,13 @@ def _verify(state: App, client: UltimateClient, entry: DeviceEntry, version: str
     record.save()
     result: dict[str, Any] = {"status": record.status, "expected": version, "installed": installed}
     if record.backup and Path(record.backup).exists():
-        plan = make_plan(
-            load_backup(Path(record.backup)).config,
-            client.config_all(),
-            include_device_specific=True,
-        )
+        backup = load_backup(Path(record.backup))
+        plan = make_plan(backup.config, client.config_all(), include_device_specific=True)
         result["config_changes_since_backup"] = [
             {"setting": c.key, "before": c.desired, "now": c.current} for c in plan.changes
         ]
         result["settings_gone"] = plan.missing
-        result["settings_new"] = plan.only_on_device
+        result["settings_new"] = sorted(set(plan.only_on_device) - set(backup.redacted))
     if not matches:
         raise VerificationError(
             f"{entry.name}: expected firmware {version}, the device reports {installed}"
@@ -336,6 +331,14 @@ def upgrade_command(
         image = file
         if image is None:
             release = store.find(version, offline=offline)
+            if state.dry_run and not store.archive_path(release).exists():
+                return planned(
+                    "upgrade",
+                    installed=info.firmware_version,
+                    target=version,
+                    archive=release.archive,
+                    downloaded=False,
+                )
             image = store.extract_image(store.download(release, offline=offline), info.model)
         check_compatibility(inspect_image(image), info.model)
         if state.dry_run:

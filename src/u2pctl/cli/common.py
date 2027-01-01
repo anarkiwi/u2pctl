@@ -12,7 +12,7 @@ import typer
 
 from ..client import UltimateClient
 from ..exceptions import ConfigurationError, ExitCode
-from ..fleet import DeviceEntry, FleetConfig, run_fleet
+from ..fleet import DeviceEntry, DeviceSkipped, FleetConfig, run_fleet
 from ..output import Output
 
 Operation = Callable[[UltimateClient, DeviceEntry], Any]
@@ -59,6 +59,7 @@ class App:
     timeout: float | None = None
     dry_run: bool = False
     yes: bool = False
+    differs: bool = False
     _fleet: FleetConfig | None = None
 
     @property
@@ -92,12 +93,14 @@ class App:
         *,
         mutating: str = "",
         confirm_single: bool = False,
+        exit_on_difference: bool = False,
     ) -> None:
         """Run ``operation`` on every target and report.
 
         One target prints its result directly. Several targets print one result per
         device plus a summary, and the exit code reports partial or total failure.
         ``mutating`` describes a change; it is confirmed before touching several devices.
+        With ``exit_on_difference`` the exit code tells when an operation set ``differs``.
         """
         entries = self.targets()
         fleet_mode = self.all_devices or len(entries) > 1
@@ -110,7 +113,14 @@ class App:
                 return operation(client, entry)
 
         if not fleet_mode:
-            self.out.emit(run(entries[0]), render)
+            try:
+                self.out.emit(run(entries[0]), render)
+            except DeviceSkipped as exc:
+                self.out.emit(
+                    {"device": entries[0].name, "status": "skipped", "reason": str(exc)},
+                    lambda d: self.out.stdout.print(f"skipped: {d['reason']}", markup=False),
+                )
+            self._exit_on_difference(exit_on_difference)
             return
         results = run_fleet(entries, run, concurrency=self.fleet.concurrency)
         counts = {s: sum(r.status == s for r in results) for s in ("ok", "failed", "skipped")}
@@ -136,6 +146,11 @@ class App:
             )
         if counts["failed"]:
             raise typer.Exit(ExitCode.PARTIAL_FAILURE)
+        self._exit_on_difference(exit_on_difference)
+
+    def _exit_on_difference(self, wanted: bool) -> None:
+        if wanted and self.differs:
+            raise typer.Exit(ExitCode.DIFFERENCES)
 
 
 def get_app(ctx: typer.Context) -> App:

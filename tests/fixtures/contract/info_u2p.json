@@ -1,0 +1,26 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst; 1541ultimate/software/api/routes.cc; 1541ultimate/software/system/product.cc",
+  "shows": "device information of a cartridge: no core_version, optional fields left out",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/info"
+ },
+ "status": 200,
+ "body": {
+  "product": "Ultimate II+",
+  "firmware_version": "3.14d",
+  "fpga_version": "11F",
+  "hostname": "Ultimate-IIp-4C2E19",
+  "unique_id": "4C2E19",
+  "errors": []
+ },
+ "expect": {
+  "model": "u2p",
+  "version": "3.14d",
+  "core_version": ""
+ }
+}

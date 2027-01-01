@@ -52,7 +52,8 @@ class Backup:
 
     @property
     def model(self) -> Model:
-        return Model(self.device.get("model", Model.UNKNOWN.value))
+        value = str(self.device.get("model", ""))
+        return Model(value) if value in {m.value for m in Model} else Model.UNKNOWN
 
     def to_json(self) -> dict[str, Any]:
         return {

@@ -33,7 +33,9 @@ class Model(StrEnum):
     def from_product(cls, product: str) -> Model:
         """Identify the model from a ``product`` or menu-header string."""
         text = re.sub(r"[\s\-_]+", " ", product).lower()
-        text = text.replace("1541 ", "").replace("plus", "+").replace("ii +", "ii+")
+        text = (
+            text.replace("1541 ", "").replace("plus", "+").replace(" +", "+").replace("+ l", "+l")
+        )
         for needle, model in _PRODUCT_MATCH:
             if needle in text:
                 return model

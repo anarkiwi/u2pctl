@@ -1,0 +1,49 @@
+{
+ "provenance": {
+  "source": "1541ultimate/software/network/ftpd.cc",
+  "shows": "line formats of LIST (time for the current year, year otherwise) and MLSD",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "list": [
+  {
+   "line": "-rw-rw-rw-   1 user     ftp       174848 Mar 07 18:42 demo disk.d64",
+   "name": "demo disk.d64",
+   "is_dir": false,
+   "size": 174848
+  },
+  {
+   "line": "-rw-rw-rw-   1 user     ftp      5242880 Nov 30  2021 update 3.11.u2p",
+   "name": "update 3.11.u2p",
+   "is_dir": false,
+   "size": 5242880
+  },
+  {
+   "line": "drw-rw-rw-   1 user     ftp            0 Jan 01 00:00 Usb0",
+   "name": "Usb0",
+   "is_dir": true,
+   "size": 0
+  }
+ ],
+ "mlsd": [
+  {
+   "line": "type=file;size=174848;modify=20260307184200; demo disk.d64",
+   "name": "demo disk.d64",
+   "is_dir": false,
+   "size": 174848,
+   "modified": "20260307184200"
+  },
+  {
+   "line": "type=dir;size=0;modify=19800101000000; Usb0",
+   "name": "Usb0",
+   "is_dir": true,
+   "size": 0,
+   "modified": "19800101000000"
+  }
+ ],
+ "features": [
+  "SIZE",
+  "MLST size*;type*;modify*",
+  "MLSD"
+ ]
+}

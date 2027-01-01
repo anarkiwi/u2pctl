@@ -21,7 +21,7 @@ Verify = Annotated[bool, typer.Option("--verify", help="Read uploads back and co
 
 
 @app.command("ls")
-def ls_command(ctx: typer.Context, path: str = "/") -> None:
+def ls_command(ctx: typer.Context, path: Annotated[str, typer.Argument()] = "/") -> None:
     """List a directory, for example /Usb0/."""
     state = get_app(ctx)
 
@@ -68,7 +68,7 @@ def _download(
                 digest = ftp.download(remote, target, overwrite=force, progress=tick)
             return {"downloaded": [str(target)], "sha256": digest}
 
-    state.each(run, lambda d: state.out.stdout.print(str(d), markup=False))
+    state.each(run, state.out.fields)
 
 
 @app.command("get")
@@ -123,9 +123,7 @@ def _upload(
                 digest = ftp.upload(local, target, overwrite=force, verify=verify, progress=tick)
             return {"uploaded": [target], "sha256": digest, "verified": verify}
 
-    state.each(
-        run, lambda d: state.out.stdout.print(str(d), markup=False), mutating=f"Upload {local}"
-    )
+    state.each(run, state.out.fields, mutating=f"Upload {local}")
 
 
 @app.command("put")
@@ -167,9 +165,7 @@ def mkdir_command(
             ftp.mkdir(path, parents=parents)
         return {"created": path}
 
-    state.each(
-        run, lambda d: state.out.stdout.print(str(d), markup=False), mutating=f"Create {path}"
-    )
+    state.each(run, state.out.fields, mutating=f"Create {path}")
 
 
 @app.command("rm")
@@ -193,7 +189,7 @@ def rm_command(
 
     state.each(
         run,
-        lambda d: state.out.stdout.print(str(d), markup=False),
+        state.out.fields,
         mutating=f"Delete {path}",
         confirm_single=True,
     )
@@ -211,6 +207,4 @@ def mv_command(ctx: typer.Context, source: str, destination: str) -> None:
             ftp.rename(source, destination)
         return {"renamed": source, "to": destination}
 
-    state.each(
-        run, lambda d: state.out.stdout.print(str(d), markup=False), mutating=f"Rename {source}"
-    )
+    state.each(run, state.out.fields, mutating=f"Rename {source}")

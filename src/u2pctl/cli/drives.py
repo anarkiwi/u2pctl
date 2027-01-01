@@ -48,7 +48,7 @@ def _act(ctx: typer.Context, description: str, action: Any, **detail: Any) -> No
         action(client)
         return {"done": description, **detail}
 
-    state.each(run, lambda d: state.out.stdout.print(str(d), markup=False), mutating=description)
+    state.each(run, state.out.fields, mutating=description)
 
 
 @app.command("mount")

@@ -1,0 +1,17 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst; 1541ultimate/software/api/routes.cc",
+  "shows": "shape of the API version answer",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/version"
+ },
+ "status": 200,
+ "body": {
+  "version": "0.1",
+  "errors": []
+ }
+}

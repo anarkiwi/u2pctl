@@ -8,6 +8,7 @@ placing a verified image on the device and, later, checking what the device repo
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import hashlib
 import json
@@ -355,8 +356,11 @@ class FirmwareStore:
             raise FirmwareError(
                 "no cached release list; run 'u2pctl firmware releases' online once"
             )
-        document = json.loads(self._index.read_text(encoding="utf-8"))
-        return [Release(**{**r, "models": tuple(r["models"])}) for r in document["releases"]]
+        try:
+            document = json.loads(self._index.read_text(encoding="utf-8"))
+            return [Release(**{**r, "models": tuple(r["models"])}) for r in document["releases"]]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise FirmwareError(f"{self._index} is damaged ({exc}); delete it") from exc
 
     def find(self, version: str, *, offline: bool = False) -> Release:
         wanted = FirmwareVersion.try_parse(version)
@@ -502,8 +506,11 @@ class UpgradeState:
         path = cls.path_for(device)
         if not path.exists():
             return cls(device=device, host=host)
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return cls(**{**data, "status": Status(data["status"])})
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return cls(**{**data, "status": Status(data["status"])})
+        except (ValueError, KeyError, TypeError) as exc:
+            raise FirmwareError(f"{path} is damaged ({exc}); delete it") from exc
 
     def save(self) -> None:
         self.updated_utc = _now()
@@ -531,7 +538,12 @@ def stage_image(
     remote = posixpath.join(stage_dir, image.name)
     with client.ftp() as ftp:
         ftp.mkdir(stage_dir, parents=True)
-        digest = ftp.upload(image, remote, overwrite=overwrite, verify=True, progress=progress)
+        try:
+            digest = ftp.upload(image, remote, overwrite=overwrite, verify=True, progress=progress)
+        except VerificationError:
+            with contextlib.suppress(UltimateError):
+                ftp.remove(remote)
+            raise
     return remote, digest
 
 

@@ -1,0 +1,61 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst; 1541ultimate/software/api/route_configs.cc",
+  "shows": "item detail: current and default always; values for an enumeration; min, max and format for a number; presets for a string with suggestions",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/configs/Drive%20A%20Settings/%2A"
+ },
+ "status": 200,
+ "body": {
+  "Drive A Settings": {
+   "Drive Bus ID": {
+    "current": 9,
+    "min": 8,
+    "max": 11,
+    "format": "%d",
+    "default": 8
+   },
+   "Drive Type": {
+    "current": "1581",
+    "values": [
+     "1541",
+     "1571",
+     "1581"
+    ],
+    "default": "1541"
+   },
+   "ROM for 1541 mode": {
+    "current": "jiffy.rom",
+    "default": "1541.rom"
+   }
+  },
+  "errors": []
+ },
+ "detail_keys": {
+  "number": [
+   "current",
+   "default",
+   "format",
+   "max",
+   "min"
+  ],
+  "enumeration": [
+   "current",
+   "default",
+   "values"
+  ],
+  "string": [
+   "current",
+   "default"
+  ],
+  "string_with_presets": [
+   "current",
+   "default",
+   "presets"
+  ]
+ }
+}

@@ -9,14 +9,13 @@ import sys
 from pathlib import Path
 from typing import Annotated, Any
 
-import click
 import typer
 
 from .. import __version__
 from ..backup import atomic_write, create_backup
 from ..client import UltimateClient
 from ..discovery import NO_REPLY_HINTS, Target, discover
-from ..exceptions import ConfigurationError, ExitCode, UltimateError
+from ..exceptions import ConfigurationError, UltimateError
 from ..fleet import DeviceEntry
 from ..inventory import gather
 from ..models import to_jsonable
@@ -388,7 +387,10 @@ def restore_command(
         bool, typer.Option(help="Also write passwords found in the file.")
     ] = False,
     save: Annotated[
-        bool, typer.Option("--save", help="Write the result to flash once verified.")
+        bool,
+        typer.Option(
+            "--save", help="Once every change is verified, write all settings in memory to flash."
+        ),
     ] = False,
 ) -> None:
     """Apply a configuration backup to a device and verify it by reading back."""
@@ -435,14 +437,8 @@ def run_command(
 def main() -> None:
     """Console entry point: maps every failure to a documented exit code."""
     argv = hoist_global_options(sys.argv[1:])
-    command = typer.main.get_command(app)
     try:
-        result = command.main(args=argv, prog_name="u2pctl", standalone_mode=False)
-    except click.exceptions.Abort:
-        sys.exit(ExitCode.ERROR)
-    except click.ClickException as exc:
-        exc.show()
-        sys.exit(ExitCode.USAGE)
+        app(args=argv, prog_name="u2pctl")
     except UltimateError as exc:
         if "--json" in argv:
             sys.stdout.write(
@@ -459,4 +455,3 @@ def main() -> None:
             )
         sys.stderr.write(f"error: {exc}\n")
         sys.exit(int(exc.exit_code))
-    sys.exit(result if isinstance(result, int) else 0)

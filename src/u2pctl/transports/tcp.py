@@ -107,6 +107,8 @@ class LegacyTcpClient:
                 data += chunk
         except TimeoutError as exc:
             raise DeviceTimeoutError(f"{self.host}: no answer on the command socket") from exc
+        except OSError as exc:
+            raise DeviceUnreachableError(f"{self.host}: command socket: {exc}") from exc
         return data
 
     def identify(self) -> str:

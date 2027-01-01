@@ -16,7 +16,10 @@ from ..backup import atomic_write
 from ..exceptions import ConfigurationError
 from ..simulator import DEMO_FLEET, FAULTS, DeviceSpec, SimControl, SimulatedDevice, build_image
 from ..simulator.images import EXTENSIONS, FAMILIES
+from ..simulator.releases import ReleaseServer
 from .common import get_app
+
+DEMO_RELEASES = "3.14d,3.16"
 
 control_app = typer.Typer(
     help="Steer a running simulator. None of this exists on real hardware.", no_args_is_help=True
@@ -41,6 +44,12 @@ def simulate(
     root: Annotated[
         Path | None, typer.Option(help="Directory for the simulated storage [default: temporary].")
     ] = None,
+    releases: Annotated[
+        str,
+        typer.Option(
+            help="Also serve a synthetic release list with these versions, comma separated."
+        ),
+    ] = "",
     write_config: Annotated[
         Path | None,
         typer.Option(help="Write a u2pctl configuration file for the simulated devices."),
@@ -82,7 +91,13 @@ def simulate(
             write_config,
             tomli_w.dumps({"defaults": {"timeout": 5, "concurrency": 3}, "devices": entries}),
         )
-    sys.stdout.write(json.dumps({"ready": True, "devices": entries}) + "\n")
+    ready: dict[str, Any] = {"ready": True, "devices": entries}
+    mirror = None
+    if releases or fleet:
+        mirror = ReleaseServer((releases or DEMO_RELEASES).split(","), host=bind)
+        mirror.start()
+        ready["releases_url"] = mirror.url
+    sys.stdout.write(json.dumps(ready) + "\n")
     sys.stdout.flush()
     stop = threading.Event()
     for number in (signal.SIGINT, signal.SIGTERM):
@@ -90,6 +105,8 @@ def simulate(
     stop.wait()
     for device in devices:
         device.stop()
+    if mirror is not None:
+        mirror.stop()
 
 
 def _control(ctx: typer.Context, control_port: int | None) -> SimControl:

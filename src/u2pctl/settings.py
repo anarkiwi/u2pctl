@@ -187,6 +187,6 @@ def apply_plan(client: UltimateClient, plan: Plan, *, save: bool = False) -> App
                 report.applied.append(key)
             else:
                 report.failed[key] = f"device holds {now.get(item)!r}, wanted {desired!r}"
-    if save and report.ok:
+    if save and report.ok and plan.changes:
         report.saved_to_flash = client.config_save_to_flash()
     return report

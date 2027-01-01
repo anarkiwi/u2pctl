@@ -47,6 +47,12 @@ def normalize_remote(path: str) -> str:
     return "/" + "/".join(parts)
 
 
+WINDOWS_RESERVED = frozenset(
+    ["CON", "PRN", "AUX", "NUL", "CONIN$", "CONOUT$"]
+    + [f"{stem}{n}" for stem in ("COM", "LPT") for n in "0123456789"]
+)
+
+
 def safe_local_name(name: str) -> str:
     """Accept a remote file name only if it cannot escape the download directory."""
     windows = PureWindowsPath(name)
@@ -54,7 +60,7 @@ def safe_local_name(name: str) -> str:
         name in ("", ".", "..")
         or set(name) & set("/\\\x00")
         or windows.drive
-        or windows.is_reserved()
+        or name.rstrip(". ").split(".")[0].upper() in WINDOWS_RESERVED
     ):
         raise TransferError(f"refusing unsafe remote file name {name!r}")
     return name

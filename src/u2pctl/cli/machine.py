@@ -39,9 +39,7 @@ def _command(name: str, api: str, doc: str) -> None:
                 client.machine(api)
             return {"done": name}
 
-        state.each(
-            act, lambda d: state.out.stdout.print(str(d), markup=False), mutating=doc.split(".")[0]
-        )
+        state.each(act, state.out.fields, mutating=doc.split(".")[0])
 
     run.__doc__ = doc
     app.command(name)(run)

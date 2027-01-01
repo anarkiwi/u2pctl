@@ -1,0 +1,30 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst; 1541ultimate/software/api/routes.cc",
+  "shows": "device information of an Ultimate 64 on firmware 3.15 or later: every field",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/info"
+ },
+ "status": 200,
+ "body": {
+  "product": "Ultimate 64 Elite",
+  "firmware_version": "3.16",
+  "git_commit_hash": "1a2b3c4d",
+  "fpga_version": "122",
+  "core_version": "1.4A",
+  "hostname": "Attic-64",
+  "unique_id": "7E01F2",
+  "ethernet_mac": "02:15:41:7E:01:F2",
+  "wifi_mac": "24:0A:C4:00:11:22",
+  "errors": []
+ },
+ "expect": {
+  "model": "u64e",
+  "version": "3.16",
+  "core_version": "1.4A"
+ }
+}

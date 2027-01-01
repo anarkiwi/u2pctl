@@ -24,8 +24,10 @@ class Output:
     no_color: bool = False
 
     def __post_init__(self) -> None:
-        self.stdout = Console(no_color=self.no_color, highlight=False, soft_wrap=True)
-        self.stderr = Console(stderr=True, no_color=self.no_color, highlight=False, soft_wrap=True)
+        self.stdout = Console(no_color=self.no_color or None, highlight=False, soft_wrap=True)
+        self.stderr = Console(
+            stderr=True, no_color=self.no_color or None, highlight=False, soft_wrap=True
+        )
 
     def emit(self, data: Any, render: Callable[[Any], None] | None = None) -> None:
         """Print a result: as JSON in JSON mode, otherwise through ``render``."""
@@ -59,6 +61,13 @@ class Output:
         for row in rows:
             table.add_row(*("" if cell is None else str(cell) for cell in row))
         self.stdout.print(table)
+
+    def fields(self, data: Any) -> None:
+        """Print a mapping as ``key: value`` lines."""
+        for key, value in to_jsonable(data).items():
+            if isinstance(value, list | dict):
+                value = json.dumps(value) if value else "-"
+            self.stdout.print(f"{key.replace('_', ' ')}: {value}", markup=False)
 
     @contextmanager
     def progress(self, description: str, total: int | None) -> Iterator[Callable[[int], None]]:

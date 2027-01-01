@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
-from functools import total_ordering
+from dataclasses import dataclass, field
 
 _VERSION = re.compile(
     r"""^v?(?P<major>\d+)\.(?P<minor>\d+)
@@ -16,18 +15,18 @@ _PRE_RANK = {"alpha": 0, "beta": 1, "rc": 2}
 _RELEASE_RANK = 3
 
 
-@total_ordering
-@dataclass(frozen=True)
+@dataclass(frozen=True, order=True)
 class FirmwareVersion:
     """A parsed firmware version. Ordering follows the upstream release sequence."""
 
-    major: int
-    minor: int
-    letter: str = ""
-    pre: str = ""
-    pre_number: int = 0
-    commits: int = 0
-    commit_hash: str = ""
+    order: tuple[int, int, int, int, str, int] = field(init=False, repr=False)
+    major: int = field(compare=False)
+    minor: int = field(compare=False)
+    letter: str = field(default="", compare=False)
+    pre: str = field(default="", compare=False)
+    pre_number: int = field(default=0, compare=False)
+    commits: int = field(default=0, compare=False)
+    commit_hash: str = field(default="", compare=False)
 
     @classmethod
     def parse(cls, text: str) -> FirmwareVersion:
@@ -56,22 +55,10 @@ class FirmwareVersion:
         """The tagged release this build descends from."""
         return FirmwareVersion(self.major, self.minor, self.letter, self.pre, self.pre_number)
 
-    def _key(self) -> tuple[int, int, int, int, str, int]:
+    def __post_init__(self) -> None:
         rank = _PRE_RANK[self.pre] if self.pre else _RELEASE_RANK
-        return (self.major, self.minor, rank, self.pre_number, self.letter, self.commits)
-
-    def __lt__(self, other: object) -> bool:
-        if not isinstance(other, FirmwareVersion):
-            return NotImplemented
-        return self._key() < other._key()
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, FirmwareVersion):
-            return NotImplemented
-        return self._key() == other._key()
-
-    def __hash__(self) -> int:
-        return hash(self._key())
+        key = (self.major, self.minor, rank, self.pre_number, self.letter, self.commits)
+        object.__setattr__(self, "order", key)
 
     def __str__(self) -> str:
         text = f"{self.major}.{self.minor}"

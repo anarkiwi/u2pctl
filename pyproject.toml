@@ -81,6 +81,7 @@ branch = true
 source = ["u2pctl"]
 parallel = true
 concurrency = ["thread", "multiprocessing"]
+patch = ["subprocess"]
 
 [tool.coverage.paths]
 source = ["src/u2pctl", "*/site-packages/u2pctl"]
@@ -138,3 +139,9 @@ disable = [
     "unused-argument",
     "invalid-name",
 ]
+
+[tool.pysayme]
+roots = ["src", "tools", "tests"]
+
+[tool.pysayme.allow]
+"src/u2pctl/simulator/control.py:ControlServer.__init__ -> src/u2pctl/simulator/servers.py:IdentServer.__init__" = "both only define a nested request handler class; the handlers serve unrelated protocols"

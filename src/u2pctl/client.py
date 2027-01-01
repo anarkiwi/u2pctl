@@ -11,7 +11,7 @@ from typing import Any
 import httpx
 
 from .capabilities import Capability, require
-from .exceptions import ApiError, ConfigurationError
+from .exceptions import ApiError, ConfigurationError, ProtocolError
 from .models import DeviceInfo, DriveInfo
 from .transports.ftp import FtpTransport
 from .transports.rest import RestResult, RestTransport
@@ -108,7 +108,10 @@ class UltimateClient:
 
     def info(self, *, cached: bool = False) -> DeviceInfo:
         if not cached or self._info is None:
-            self._info = DeviceInfo.from_json(self.rest.call("GET", "info").data)
+            data = self.rest.call("GET", "info").data
+            if not {"product", "firmware_version"} <= data.keys():
+                raise ProtocolError(f"{self.host}: /v1/info lacks product or firmware_version")
+            self._info = DeviceInfo.from_json(data)
         return self._info
 
     def config_categories(self) -> list[str]:
@@ -116,12 +119,14 @@ class UltimateClient:
 
     def config_category(self, category: str) -> dict[str, ConfigValue]:
         """Current values of one category, addressed by its exact name."""
-        data = self.rest.call("GET", "configs", path=[category]).data
-        return dict(_exact(data, category, "configuration category"))
+        return self._category(category)
 
     def config_details(self, category: str) -> dict[str, dict[str, Any]]:
         """Every item of a category with its current value, default and accepted values."""
-        data = self.rest.call("GET", "configs", path=[category, "*"]).data
+        return self._category(category, "*")
+
+    def _category(self, category: str, *items: str) -> dict[str, Any]:
+        data = self.rest.call("GET", "configs", path=[category, *items]).data
         return dict(_exact(data, category, "configuration category"))
 
     def config_all(self) -> ConfigTree:

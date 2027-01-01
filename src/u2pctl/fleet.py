@@ -92,21 +92,27 @@ class FleetConfig:
             data = tomllib.loads(path.read_text(encoding="utf-8"))
         except (OSError, tomllib.TOMLDecodeError) as exc:
             raise ConfigurationError(f"cannot read {path}: {exc}") from exc
-        defaults = data.get("defaults", {})
-        config = cls(
-            path=path,
-            timeout=float(defaults.get("timeout", 5.0)),
-            concurrency=max(1, int(defaults.get("concurrency", 3))),
-            default_device=str(defaults.get("device", "")),
-            stage_dir=str(defaults.get("stage_dir", "/Usb0/firmware")),
-        )
-        known = {f.name for f in fields(DeviceEntry)} - {"name"}
-        for name, table in data.get("devices", {}).items():
-            unknown = set(table) - known
-            if unknown or "host" not in table:
-                problem = f"unknown keys {sorted(unknown)}" if unknown else "no host"
-                raise ConfigurationError(f"{path}: device {name}: {problem}")
-            config.devices[name] = DeviceEntry(name=name, **table)
+        try:
+            defaults = data.get("defaults", {})
+            config = cls(
+                path=path,
+                timeout=float(defaults.get("timeout", 5.0)),
+                concurrency=max(1, int(defaults.get("concurrency", 3))),
+                default_device=str(defaults.get("device", "")),
+                stage_dir=str(defaults.get("stage_dir", "/Usb0/firmware")),
+            )
+            known = {f.name: f.type for f in fields(DeviceEntry) if f.name != "name"}
+            for name, table in data.get("devices", {}).items():
+                unknown = set(table) - set(known)
+                if unknown or "host" not in table:
+                    problem = f"unknown keys {sorted(unknown)}" if unknown else "no host"
+                    raise ConfigurationError(f"{path}: device {name}: {problem}")
+                wrong = [k for k, v in table.items() if type(v).__name__ != known[k]]
+                if wrong:
+                    raise ConfigurationError(f"{path}: device {name}: wrong type for {wrong}")
+                config.devices[name] = DeviceEntry(name=name, **table)
+        except (AttributeError, TypeError, ValueError) as exc:
+            raise ConfigurationError(f"{path}: {exc}") from exc
         return config
 
     def save(self) -> None:

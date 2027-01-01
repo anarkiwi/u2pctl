@@ -60,6 +60,7 @@ class HttpServer(_Server):
                 pass
 
             def _serve(self) -> None:
+                self.close_connection = True
                 if not state.powered or not state.has_rest:
                     abort(self.connection)
                     return
@@ -79,7 +80,6 @@ class HttpServer(_Server):
                     self.send_header(key, value)
                 self.end_headers()
                 self.wfile.write(response.body)
-                self.close_connection = True
 
             do_GET = do_PUT = do_POST = do_DELETE = _serve
 
