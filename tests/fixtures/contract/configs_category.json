@@ -1,0 +1,24 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst",
+  "shows": "current values of one category: enumerations as strings, numbers as integers",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/configs/Drive%20A%20Settings"
+ },
+ "status": 200,
+ "body": {
+  "Drive A Settings": {
+   "Drive": "Enabled",
+   "Drive Type": "1541",
+   "Drive Bus ID": 8,
+   "ROM for 1541 mode": "1541.rom",
+   "Extra RAM": "Disabled",
+   "Disk swap delay": 1
+  },
+  "errors": []
+ }
+}

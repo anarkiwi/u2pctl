@@ -1,0 +1,52 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst",
+  "shows": "the drive list: one single-key object per drive, softiec with its own fields",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/drives"
+ },
+ "status": 200,
+ "body": {
+  "drives": [
+   {
+    "a": {
+     "enabled": true,
+     "bus_id": 8,
+     "type": "1541",
+     "rom": "1541.rom",
+     "image_file": "work.d64",
+     "image_path": "/Usb0/disks"
+    }
+   },
+   {
+    "b": {
+     "enabled": false,
+     "bus_id": 9,
+     "type": "1581",
+     "rom": "1581.rom",
+     "image_file": "",
+     "image_path": ""
+    }
+   },
+   {
+    "softiec": {
+     "enabled": false,
+     "bus_id": 11,
+     "type": "DOS emulation",
+     "last_error": "73,U64IEC ULTIMATE DOS V1.1,00,00",
+     "partitions": [
+      {
+       "id": 0,
+       "path": "/Temp/"
+      }
+     ]
+    }
+   }
+  ],
+  "errors": []
+ }
+}

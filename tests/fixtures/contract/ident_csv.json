@@ -1,0 +1,14 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/howto/discovery.rst; 1541ultimate/software/network/socket_dma.cc",
+  "shows": "UDP ident: any other request is answered with token,hostname,menu header; the token is the request cut at 32 bytes",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "port": 64,
+ "request": "who-is-there-0123456789abcdefghijklmnop",
+ "hostname": "Shed-IIp",
+ "menu_header": "*** Ultimate II+ 3.16 (11F) ***",
+ "reply": "who-is-there-0123456789abcdefghi,Shed-IIp,*** Ultimate II+ 3.16 (11F) ***",
+ "token_limit": 32
+}

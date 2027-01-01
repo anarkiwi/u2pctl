@@ -1,0 +1,18 @@
+# Copy to the path shown by `u2pctl devices list --json` (key "config"), or pass --config.
+
+[defaults]
+timeout = 5
+concurrency = 3
+# device = "workshop"            # used when neither --device nor --host is given
+# stage_dir = "/Usb0/firmware"   # where `firmware stage` puts update files
+
+[devices.workshop]
+host = "192.168.1.64"
+
+[devices.c64c]
+host = "192.168.1.65"
+unique_id = "BEEF01"
+password_env = "U2P_C64C_PASSWORD"   # the variable's name; the password itself stays out of this file
+
+[devices.breadbin]
+host = "ultimate-breadbin.lan"

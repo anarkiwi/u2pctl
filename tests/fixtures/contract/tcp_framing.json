@@ -1,0 +1,88 @@
+{
+ "provenance": {
+  "source": "1541ultimate/software/network/socket_dma.cc",
+  "shows": "framing of the command socket: little-endian 16-bit command and 16-bit length; MOUNT_IMG, RUN_IMG and RUN_CRT add a third, most significant, length byte; the payload is payload_fill repeated payload_length times",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "port": 64,
+ "frames": [
+  {
+   "name": "SOCKET_CMD_DMA",
+   "code": "FF01",
+   "payload_length": 3,
+   "payload_fill": "60",
+   "header": "01ff0300"
+  },
+  {
+   "name": "SOCKET_CMD_DMARUN",
+   "code": "FF02",
+   "payload_length": 258,
+   "payload_fill": "ea",
+   "header": "02ff0201"
+  },
+  {
+   "name": "SOCKET_CMD_KEYB",
+   "code": "FF03",
+   "payload_length": 4,
+   "payload_fill": "0d",
+   "header": "03ff0400"
+  },
+  {
+   "name": "SOCKET_CMD_RESET",
+   "code": "FF04",
+   "payload_length": 0,
+   "payload_fill": "00",
+   "header": "04ff0000"
+  },
+  {
+   "name": "SOCKET_CMD_DMAWRITE",
+   "code": "FF06",
+   "payload_length": 65535,
+   "payload_fill": "a5",
+   "header": "06ffffff"
+  },
+  {
+   "name": "SOCKET_CMD_MOUNT_IMG",
+   "code": "FF0A",
+   "payload_length": 2,
+   "payload_fill": "55",
+   "header": "0aff020000"
+  },
+  {
+   "name": "SOCKET_CMD_RUN_IMG",
+   "code": "FF0B",
+   "payload_length": 174848,
+   "payload_fill": "01",
+   "header": "0bff00ab02"
+  },
+  {
+   "name": "SOCKET_CMD_POWEROFF",
+   "code": "FF0C",
+   "payload_length": 0,
+   "payload_fill": "00",
+   "header": "0cff0000"
+  },
+  {
+   "name": "SOCKET_CMD_RUN_CRT",
+   "code": "FF0D",
+   "payload_length": 65536,
+   "payload_fill": "c3",
+   "header": "0dff000001"
+  },
+  {
+   "name": "SOCKET_CMD_IDENTIFY",
+   "code": "FF0E",
+   "payload_length": 0,
+   "payload_fill": "00",
+   "header": "0eff0000"
+  },
+  {
+   "name": "SOCKET_CMD_AUTHENTICATE",
+   "code": "FF1F",
+   "payload_length": 6,
+   "payload_fill": "70",
+   "header": "1fff0600"
+  }
+ ]
+}

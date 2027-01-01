@@ -1,0 +1,21 @@
+{
+ "provenance": {
+  "source": "1541u-documentation/api/api_calls.rst",
+  "shows": "the category list answered when no path follows configs",
+  "synthetic": true,
+  "hardware_capture": false
+ },
+ "request": {
+  "method": "GET",
+  "target": "/v1/configs"
+ },
+ "status": 200,
+ "body": {
+  "categories": [
+   "Network Settings",
+   "Drive A Settings",
+   "Drive B Settings"
+  ],
+  "errors": []
+ }
+}
