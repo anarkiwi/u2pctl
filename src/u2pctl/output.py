@@ -4,16 +4,86 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
+from rich import filesize
 from rich.console import Console
 from rich.progress import BarColumn, DownloadColumn, Progress, TextColumn, TransferSpeedColumn
 from rich.table import Table
 
 from .models import to_jsonable
+
+LOG_INTERVAL = 10.0
+
+
+class Meter:
+    """Count, rate and time left of a long operation, optionally with the bytes moved.
+
+    A terminal gets a live bar; otherwise a line is logged every ``LOG_INTERVAL`` seconds.
+    With no console it is silent.
+    """
+
+    def __init__(
+        self,
+        console: Console | None,
+        description: str,
+        total: int | None,
+        unit: str,
+        total_bytes: int | None,
+    ) -> None:
+        self._console = console
+        self._description = description
+        self._unit = unit
+        self._total_bytes = total_bytes
+        self._bytes = 0
+        self._logged = time.monotonic()
+        self.display = Progress(
+            TextColumn("{task.description}"),
+            BarColumn(),
+            TextColumn("{task.fields[status]}", markup=False),
+            console=console,
+            transient=True,
+            disable=console is None or not console.is_terminal,
+        )
+        self._task = self.display.add_task(description, total=total, status="")
+
+    def step(self) -> None:
+        task = self.display.tasks[0]
+        self.display.advance(self._task)
+        if task.total is not None and task.completed > task.total:
+            self.display.update(self._task, total=task.completed)
+        self._refresh()
+
+    def add_bytes(self, count: int) -> None:
+        self._bytes += count
+        self._refresh()
+
+    def status(self) -> str:
+        task = self.display.tasks[0]
+        total = "" if task.total is None else f"/{int(task.total)}"
+        parts = [f"{int(task.completed)}{total} {self._unit}"]
+        if task.speed:
+            parts.append(f"{task.speed:.1f} {self._unit}/s")
+        if self._total_bytes is not None:
+            parts.append(f"{filesize.decimal(self._bytes)}/{filesize.decimal(self._total_bytes)}")
+        if task.time_remaining is not None:
+            parts.append(f"ETA {timedelta(seconds=int(task.time_remaining))}")
+        return ", ".join(parts)
+
+    def log(self) -> None:
+        if self._console is not None and not self._console.is_terminal:
+            self._console.print(f"{self._description}: {self.status()}", markup=False)
+
+    def _refresh(self) -> None:
+        self.display.update(self._task, status=self.status())
+        if time.monotonic() - self._logged >= LOG_INTERVAL:
+            self._logged = time.monotonic()
+            self.log()
 
 
 @dataclass
@@ -85,3 +155,14 @@ class Output:
         ) as meter:
             task = meter.add_task(description, total=total)
             yield lambda count: meter.advance(task, count)
+
+    @contextmanager
+    def counter(
+        self, description: str, total: int | None, unit: str, total_bytes: int | None = None
+    ) -> Iterator[Meter]:
+        """A :class:`Meter` on stderr; silent in quiet or JSON mode."""
+        silent = self.quiet or self.json_mode
+        meter = Meter(None if silent else self.stderr, description, total, unit, total_bytes)
+        with meter.display:
+            yield meter
+        meter.log()

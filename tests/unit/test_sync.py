@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import io
+
 import pytest
+from rich.console import Console
 
 from u2pctl.exceptions import TransferError
+from u2pctl.output import Output
 from u2pctl.sync import _local_path, load_manifest, make_plan, manifest_path
 
 LOCAL = {"same": [10, 111], "edited": [10, 222], "new": [5, 333]}
@@ -64,3 +68,36 @@ def test_unreadable_manifest_counts_as_empty(tmp_path, content):
 def test_remote_names_cannot_leave_the_local_root(tmp_path, name):
     with pytest.raises(TransferError):
         _local_path(tmp_path, name)
+
+
+def test_the_journal_is_replayed_up_to_a_torn_line(tmp_path):
+    record = tmp_path / "m.json"
+    record.write_text('{"files": {"kept": 1, "gone": 2}}')
+    record.with_suffix(".journal").write_text('["gone", null]\n["new", 3]\n["torn", ')
+    assert load_manifest(record) == {"kept": 1, "new": 3}
+
+
+def test_a_meter_logs_lines_without_a_terminal(monkeypatch):
+    monkeypatch.setattr("u2pctl.output.LOG_INTERVAL", 0)
+    clock = iter(range(100))
+    out = Output()
+    out.stderr = Console(
+        file=io.StringIO(), force_terminal=False, width=200, get_time=lambda: next(clock)
+    )
+    with out.counter("copy", 2, "files", 3000) as meter:
+        meter.add_bytes(1000)
+        meter.step()
+        meter.step()
+        meter.step()
+    text = out.stderr.file.getvalue()
+    assert "copy: 3/3 files" in text and "1.0 kB/3.0 kB" in text and "ETA" in text
+
+
+@pytest.mark.parametrize("flag", ["quiet", "json_mode"])
+def test_a_meter_is_silent_when_asked(flag, monkeypatch):
+    monkeypatch.setattr("u2pctl.output.LOG_INTERVAL", 0)
+    out = Output(**{flag: True})
+    out.stderr = Console(file=io.StringIO())
+    with out.counter("copy", None, "dirs") as meter:
+        meter.step()
+    assert out.stderr.file.getvalue() == ""

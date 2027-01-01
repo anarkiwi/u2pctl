@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import posixpath
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any
 
 import typer
@@ -245,13 +245,13 @@ def sync_command(
         root = local / entry.name if pull and several else local
         record = manifest_path(entry.unique_id or entry.host, root, remote)
         with client.ftp() as ftp:
-            plan = make_plan(
-                scan_local(root),
-                scan_remote(ftp, remote),
-                load_manifest(record),
-                push=not pull,
-                delete=delete,
-            )
+            here = scan_local(root)
+            expected = len({parent for name in here for parent in PurePosixPath(name).parents})
+            with state.out.counter(
+                f"{entry.name} scan {remote}", expected or None, "dirs"
+            ) as meter:
+                there = scan_remote(ftp, remote, meter.step)
+            plan = make_plan(here, there, load_manifest(record), push=not pull, delete=delete)
             result: dict[str, Any] = {
                 "direction": "pull" if pull else "push",
                 "transfer": plan.transfer,
@@ -263,16 +263,20 @@ def sync_command(
             }
             if state.dry_run:
                 return result
-            with state.out.progress(f"{entry.name} {remote}", plan.transfer_bytes) as tick:
+            with state.out.counter(
+                f"{entry.name} {remote}", len(plan.transfer), "files", plan.transfer_bytes
+            ) as meter:
                 report = apply_plan(
                     ftp,
                     plan,
                     root,
                     remote,
                     record,
+                    remote=there,
                     verify=verify,
                     trust_size=trust_size,
-                    progress=tick,
+                    progress=meter.add_bytes,
+                    file_done=meter.step,
                 )
         result.update(
             transferred=report.transferred,

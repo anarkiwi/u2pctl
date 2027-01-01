@@ -3,6 +3,20 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions
 follow [PEP 440](https://peps.python.org/pep-0440/).
 
+## Unreleased
+
+### Changed
+
+- `files sync` scans the device once and then lists only the directories it wrote into.
+- `FtpTransport.mkdir(parents=True)` creates first and lists only on failure, and does not
+  ask again about directories the session has seen.
+- `files sync` shows the scan and the files transferred with rate and time left, logging
+  lines when stderr is not a terminal.
+
+### Fixed
+
+- `files sync` records finished files as it goes, so an interrupted run resumes.
+
 ## 0.1.0
 
 Validated on one Ultimate II+ with firmware 3.15a and 3.16, including a guided update

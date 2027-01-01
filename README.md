@@ -128,6 +128,9 @@ source side are reported, and removed only with `--delete`. After filling a stic
 computer, `--trust-size` records files of equal size as identical without reading them
 back. Empty directories are not
 mirrored. A change on the device that keeps a file's size and time goes unnoticed.
+Directory listings are slow on the device, so a push lists each directory once, and again
+only if it wrote into it. Finished files are recorded as the run goes, so an interrupted
+sync resumes.
 
 ## Firmware
 
