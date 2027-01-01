@@ -63,7 +63,7 @@ Global options may be placed anywhere: `--host`, `--device`, `--all`, `--config`
 | `config list\|get\|set\|save\|reload\|reset` | settings in memory and in flash |
 | `config export\|import\|apply\|diff` | settings as files: export, deploy, compare |
 | `backup`, `restore` | versioned configuration backups |
-| `files ls\|get\|put\|download\|upload\|mkdir\|rm\|mv` | storage, over FTP |
+| `files ls\|get\|put\|download\|upload\|sync\|mkdir\|rm\|mv` | storage, over FTP |
 | `drives list\|mount\|eject\|unlink\|reset\|on\|off\|mode` | emulated drives |
 | `machine reset\|reboot\|pause\|resume\|poweroff\|menu` | the connected C64 |
 | `run FILE` | run a PRG, CRT, SID or MOD, local or on the device |
@@ -111,6 +111,21 @@ Backups are JSON with a schema version, timestamp, model, identity and firmware 
 They contain settings only, not files or firmware. Passwords are left out by default.
 `config apply` skips host names, unique ids and network addresses so that one file can be
 deployed to every cartridge; `restore` includes them only on the device the backup came from.
+
+## Synchronising storage
+
+```console
+u2pctl --device workshop files sync ./stick /Usb0/ --dry-run
+u2pctl --device workshop files sync ./stick /Usb0/
+u2pctl --device workshop files sync ./stick-backup /Usb0/ --pull
+```
+
+`files sync` mirrors a directory to the device, or back with `--pull`, and transfers only
+files that changed. The device cannot compute checksums and its clock is unreliable, so a
+manifest on the local side records each transferred file's SHA-256 with the size and time
+both sides then report; a file is skipped while both still match. Files missing on the
+source side are reported, and removed only with `--delete`. Empty directories are not
+mirrored. A change on the device that keeps a file's size and time goes unnoticed.
 
 ## Firmware
 

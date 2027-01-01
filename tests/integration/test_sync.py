@@ -1,0 +1,184 @@
+"""``u2pctl.sync`` and ``u2pctl files sync`` against a simulated device."""
+
+from __future__ import annotations
+
+import os
+
+import pytest
+
+from u2pctl.exceptions import ExitCode, TransferError
+from u2pctl.sync import (
+    apply_plan,
+    load_manifest,
+    make_plan,
+    manifest_path,
+    scan_local,
+    scan_remote,
+)
+
+REMOTE = "/Usb0/mirror"
+FILES = {"a.prg": b"A" * 300, "games/disk 1.d64": b"D" * 5000, "games/deep/x+y.sid": b"S" * 70}
+
+
+@pytest.fixture(name="tree")
+def tree_fixture(tmp_path):
+    root = tmp_path / "tree"
+    for name, data in FILES.items():
+        path = root.joinpath(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    return root
+
+
+@pytest.fixture(name="sync")
+def sync_fixture(sim, client, tmp_path, monkeypatch):
+    monkeypatch.setenv("U2PCTL_STATE_DIR", str(tmp_path / "state"))
+
+    def run(local, *, push=True, delete=False, apply=True, verify=False):
+        record = manifest_path("sim", local, REMOTE)
+        with client.ftp() as ftp:
+            plan = make_plan(
+                scan_local(local),
+                scan_remote(ftp, REMOTE),
+                load_manifest(record),
+                push=push,
+                delete=delete,
+            )
+            report = apply_plan(ftp, plan, local, REMOTE, record, verify=verify) if apply else None
+        return plan, report
+
+    return run
+
+
+def stored(sim) -> dict[str, bytes]:
+    root = sim.state.root / "Usb0" / "mirror"
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+def no_transfers(sim) -> None:
+    sim.control.fault("ftp_fail_transfer", match="STOR")
+    sim.control.fault("ftp_fail_transfer", match="RETR")
+
+
+def test_push_sends_everything_once_then_nothing(sim, sync, tree):
+    plan, report = sync(tree)
+    assert plan.transfer == sorted(FILES) and plan.transfer_bytes == 5370
+    assert report.transferred == sorted(FILES) and stored(sim) == FILES
+    no_transfers(sim)
+    plan, report = sync(tree)
+    assert (plan.transfer, plan.unchanged) == ([], sorted(FILES))
+    assert (report.transferred, report.adopted, report.deleted) == ([], [], [])
+
+
+def test_push_sends_only_a_changed_file(sim, sync, tree):
+    sync(tree)
+    (tree / "a.prg").write_bytes(b"B" * 300)
+    plan, report = sync(tree, verify=True)
+    assert plan.transfer == ["a.prg"] == report.transferred
+    assert stored(sim)["a.prg"] == b"B" * 300
+
+
+def test_a_touched_but_identical_file_is_not_sent_again(sim, sync, tree):
+    sync(tree)
+    os.utime(tree / "a.prg", ns=(1, 1))
+    no_transfers(sim)
+    plan, report = sync(tree)
+    assert plan.transfer == ["a.prg"] and report.adopted == ["a.prg"]
+    assert sync(tree, apply=False)[0].transfer == []
+
+
+def test_a_file_changed_on_the_device_is_sent_again(sim, sync, tree):
+    sync(tree)
+    target = sim.state.root / "Usb0" / "mirror" / "a.prg"
+    target.write_bytes(b"Z" * 300)
+    os.utime(target, (86400 * 400, 86400 * 400))
+    plan, report = sync(tree)
+    assert plan.transfer == ["a.prg"] == report.transferred
+    assert stored(sim) == FILES
+
+
+def test_identical_files_already_on_the_device_are_adopted_by_reading_back(sim, sync, tree):
+    for name, data in FILES.items():
+        path = (sim.state.root / "Usb0" / "mirror").joinpath(*name.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"?" * len(data) if name == "a.prg" else data)
+    sim.control.fault("ftp_fail_transfer", match="STOR games")
+    plan, report = sync(tree)
+    assert plan.transfer == sorted(FILES)
+    assert report.transferred == ["a.prg"]
+    assert report.adopted == ["games/deep/x+y.sid", "games/disk 1.d64"]
+    assert stored(sim) == FILES and sync(tree, apply=False)[0].transfer == []
+
+
+def test_files_only_on_the_device_are_kept_unless_delete_is_asked(sim, sync, tree):
+    sync(tree)
+    (tree / "a.prg").unlink()
+    plan, report = sync(tree)
+    assert (plan.extra, plan.delete, report.deleted) == (["a.prg"], [], [])
+    assert "a.prg" in stored(sim)
+    plan, report = sync(tree, delete=True)
+    assert plan.delete == ["a.prg"] == report.deleted
+    assert sorted(stored(sim)) == ["games/deep/x+y.sid", "games/disk 1.d64"]
+
+
+def test_an_interrupted_push_resumes_with_the_remaining_files(sim, sync, tree):
+    sim.control.fault("ftp_fail_transfer", match="disk 1.d64", count=1)
+    with pytest.raises(TransferError):
+        sync(tree)
+    assert sorted(stored(sim)) == ["a.prg", "games/deep/x+y.sid"]
+    plan, report = sync(tree)
+    assert plan.transfer == ["games/disk 1.d64"] == report.transferred
+    assert stored(sim) == FILES
+
+
+def test_pull_mirrors_the_device_and_then_moves_nothing(sim, sync, tree, tmp_path):
+    sync(tree)
+    copy = tmp_path / "copy"
+    plan, report = sync(copy, push=False)
+    assert report.transferred == sorted(FILES) == plan.transfer
+    assert {n: copy.joinpath(*n.split("/")).read_bytes() for n in FILES} == FILES
+    no_transfers(sim)
+    assert sync(copy, push=False)[0].transfer == []
+
+
+def test_pull_fetches_a_changed_file_and_deletes_local_orphans_on_request(
+    sim, sync, tree, tmp_path
+):
+    sync(tree)
+    copy = tmp_path / "copy"
+    sync(copy, push=False)
+    target = sim.state.root / "Usb0" / "mirror" / "a.prg"
+    target.write_bytes(b"NEW")
+    os.utime(target, (86400 * 400, 86400 * 400))
+    (copy / "stray.txt").write_text("local only")
+    plan, _report = sync(copy, push=False)
+    assert (plan.transfer, plan.extra) == (["a.prg"], ["stray.txt"])
+    assert (copy / "a.prg").read_bytes() == b"NEW" and (copy / "stray.txt").exists()
+    _plan, report = sync(copy, push=False, delete=True)
+    assert report.deleted == ["stray.txt"] and not (copy / "stray.txt").exists()
+
+
+def test_syncing_a_missing_remote_directory_plans_everything(sync, tree):
+    plan, _ = sync(tree, apply=False)
+    assert plan.transfer == sorted(FILES) and plan.unchanged == []
+
+
+def test_cli_sync(run_cli, make_sim, fleet_config, tree):
+    sim = make_sim(name="solo")
+    fleet_config(sim)
+    dry = run_cli("files", "sync", tree, REMOTE, "--dry-run", "--json", check=0).json()
+    assert dry["transfer"] == sorted(FILES) and dry["dry_run"] is True
+    assert not (sim.state.root / "Usb0" / "mirror").exists()
+    first = run_cli("files", "sync", tree, REMOTE, "--json", check=0).json()
+    assert first["transferred"] == sorted(FILES) and stored(sim) == FILES
+    again = run_cli("files", "sync", tree, REMOTE, "--json", check=0).json()
+    assert (again["transfer"], again["unchanged"]) == ([], 3)
+    (tree / "a.prg").unlink()
+    refused = run_cli("files", "sync", tree, REMOTE, "--delete", check=ExitCode.USAGE)
+    assert "--yes" in refused.stderr and "a.prg" in stored(sim)
+    gone = run_cli("files", "sync", tree, REMOTE, "--delete", "--yes", "--json", check=0).json()
+    assert gone["deleted"] == ["a.prg"] and "a.prg" not in stored(sim)
+    pulled = run_cli("files", "sync", "copy", REMOTE, "--pull", "--json", check=0).json()
+    assert pulled["direction"] == "pull" and len(pulled["transferred"]) == 2
+    missing = run_cli("files", "sync", "no-such-dir", REMOTE, check=ExitCode.USAGE)
+    assert "not a directory" in missing.stderr

@@ -84,6 +84,19 @@ for result in results:
     print(result.device, result.status, result.data or result.error)
 ```
 
+## Synchronising a directory
+
+```python
+from pathlib import Path
+from u2pctl.sync import apply_plan, load_manifest, make_plan, manifest_path, scan_local, scan_remote
+
+local, remote = Path("stick"), "/Usb0/"
+record = manifest_path("workshop", local, remote)
+with ultimate.ftp() as ftp:
+    plan = make_plan(scan_local(local), scan_remote(ftp, remote), load_manifest(record), push=True)
+    report = apply_plan(ftp, plan, local, remote, record)
+```
+
 ## Firmware
 
 ```python

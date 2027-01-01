@@ -16,6 +16,7 @@ follow [PEP 440](https://peps.python.org/pep-0440/).
 
 ### Added
 
+- `files sync`: mirror a directory to or from the device, transferring only changes.
 - Contract tests against a sanitized capture from an Ultimate II+ with firmware 3.15a.
 
 ## 0.1.0a1
