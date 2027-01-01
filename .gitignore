@@ -1,0 +1,15 @@
+.venv/
+dist/
+build/
+__pycache__/
+*.egg-info/
+.cache/
+.agent-tmp/
+.coverage*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+coverage.xml
+.u2pctl-demo/
+*.log

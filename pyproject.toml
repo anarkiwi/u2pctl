@@ -1,0 +1,140 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "u2pctl"
+version = "0.1.0a1"
+description = "Manage 1541 Ultimate-II+ cartridges over Ethernet: discovery, configuration, files, drives and firmware staging"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Josh Bailey" }]
+keywords = ["commodore", "c64", "1541", "ultimate", "u2p", "ultimate64"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: System :: Hardware",
+    "Topic :: System :: Networking",
+    "Typing :: Typed",
+]
+dependencies = [
+    "httpx>=0.27",
+    "platformdirs>=4",
+    "rich>=13",
+    "tomli-w>=1",
+    "typer>=0.12",
+]
+
+[project.optional-dependencies]
+sim = []
+
+[project.urls]
+Homepage = "https://github.com/anarkiwi/u2pctl"
+Issues = "https://github.com/anarkiwi/u2pctl/issues"
+Changelog = "https://github.com/anarkiwi/u2pctl/blob/main/CHANGELOG.md"
+
+[project.scripts]
+u2pctl = "u2pctl.cli.main:main"
+u2pctl-sim = "u2pctl.cli.simulate:main"
+
+[dependency-groups]
+dev = [
+    "black>=25",
+    "mypy>=1.13",
+    "pylint>=3.3",
+    "pysayme>=0.25; python_version >= '3.12'",
+    "pytest>=8",
+    "pytest-cov>=6",
+    "pytest-xdist>=3.6",
+    "pyyaml>=6",
+    "ruff>=0.9",
+    "twine>=6",
+    "types-pyyaml>=6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/u2pctl"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "examples", "tools", "README.md", "CHANGELOG.md", "LICENSE", "CONTRIBUTING.md", "SECURITY.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not hardware'"
+markers = [
+    "hardware: needs a physical Ultimate device (set U2PCTL_HW_HOST); read-only",
+    "hardware_mutating: changes volatile device state (also set U2PCTL_HW_ALLOW_MUTATING=1)",
+    "hardware_disruptive: resets or reboots the machine (also set U2PCTL_HW_ALLOW_DISRUPTIVE=1)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["u2pctl"]
+parallel = true
+concurrency = ["thread", "multiprocessing"]
+
+[tool.coverage.paths]
+source = ["src/u2pctl", "*/site-packages/u2pctl"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "if __name__ == .__main__.:"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+extend-exclude = [".cache"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF", "PTH", "S"]
+ignore = ["S101", "S104", "S105", "S310", "S321", "S402", "S603", "S607", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S108", "S311"]
+"src/u2pctl/simulator/**" = ["S105", "S106"]
+
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = '\.cache'
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["src"]
+
+[tool.pylint.main]
+py-version = "3.11"
+ignore-paths = ['^\.cache/.*$']
+
+[tool.pylint.design]
+max-returns = 10
+
+[tool.pylint.format]
+max-line-length = 100
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-function-docstring",
+    "missing-class-docstring",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    "too-many-instance-attributes",
+    "too-many-locals",
+    "too-few-public-methods",
+    "too-many-public-methods",
+    "duplicate-code",
+    "unused-argument",
+    "invalid-name",
+]
