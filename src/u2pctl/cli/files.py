@@ -12,6 +12,7 @@ from ..client import UltimateClient
 from ..exceptions import ConfigurationError
 from ..fleet import DeviceEntry
 from ..models import to_jsonable
+from ..sync import apply_plan, load_manifest, make_plan, manifest_path, scan_local, scan_remote
 from .common import get_app, planned
 
 app = typer.Typer(help="Files on the device's storage (FTP).", no_args_is_help=True)
@@ -208,3 +209,60 @@ def mv_command(ctx: typer.Context, source: str, destination: str) -> None:
         return {"renamed": source, "to": destination}
 
     state.each(run, state.out.fields, mutating=f"Rename {source}")
+
+
+@app.command("sync")
+def sync_command(
+    ctx: typer.Context,
+    local: Path,
+    remote: str,
+    pull: Annotated[
+        bool, typer.Option("--pull", help="Mirror the device to the local directory instead.")
+    ] = False,
+    delete: Annotated[
+        bool, typer.Option("--delete", help="Remove files the source side does not have.")
+    ] = False,
+    verify: Verify = False,
+) -> None:
+    """Mirror a local directory to the device (or back with --pull), moving only changes.
+
+    A local manifest remembers what was transferred, so unchanged files cost one
+    directory listing instead of a transfer. Use --dry-run to see the plan.
+    """
+    state = get_app(ctx)
+    several = state.all_devices or len(state.targets()) > 1
+    if not pull and not local.is_dir():
+        raise ConfigurationError(f"{local}: not a directory")
+
+    def run(client: UltimateClient, entry: DeviceEntry) -> dict[str, Any]:
+        root = local / entry.name if pull and several else local
+        record = manifest_path(entry.unique_id or entry.host, root, remote)
+        with client.ftp() as ftp:
+            plan = make_plan(
+                scan_local(root),
+                scan_remote(ftp, remote),
+                load_manifest(record),
+                push=not pull,
+                delete=delete,
+            )
+            result: dict[str, Any] = {
+                "direction": "pull" if pull else "push",
+                "transfer": plan.transfer,
+                "transfer_bytes": plan.transfer_bytes,
+                "unchanged": len(plan.unchanged),
+                "delete": plan.delete,
+                "only_on_destination": plan.extra,
+                "dry_run": state.dry_run,
+            }
+            if state.dry_run:
+                return result
+            with state.out.progress(f"{entry.name} {remote}", plan.transfer_bytes) as tick:
+                report = apply_plan(ftp, plan, root, remote, record, verify=verify, progress=tick)
+        result.update(
+            transferred=report.transferred,
+            already_identical=report.adopted,
+            deleted=report.deleted,
+        )
+        return result
+
+    state.each(run, state.out.fields, mutating=f"Sync {local} with {remote}", confirm_single=delete)
